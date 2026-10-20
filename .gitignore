@@ -54,3 +54,5 @@ apps/edge-functions/**/.env
 apps/edge-functions/**/.env.*
 apps/edge-functions/**/.env.local
 !apps/edge-functions/**/.env.example
+
+worktree-practice.md

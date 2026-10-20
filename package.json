@@ -2,7 +2,7 @@
     "name": "proxima",
     "private": true,
     "license": "AGPL-3.0-only",
-    "packageManager": "npm@11.19.1",
+    "packageManager": "npm@11.20.0",
     "workspaces": [
         "apps/*",
         "packages/*"
