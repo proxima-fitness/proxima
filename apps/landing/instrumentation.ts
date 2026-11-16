@@ -3,31 +3,37 @@
 /**
  * @module instrumentation
  *
- * Next.js instrumentation hook: registers OpenTelemetry with Langfuse export
- * via LangfuseSpanProcessor (Langfuse v4 / @langfuse/otel). Next.js calls
- * `register()` once at server startup.
+ * Next.js instrumentation hook. `registerOTel` from `@vercel/otel` sends
+ * Next.js request, render, and fetch spans to Vercel (the `"auto"` processor:
+ * the runtime exporter and any configured trace drain). `LangfuseSpanProcessor`
+ * sits beside it and keeps its default filter, so only Langfuse and AI SDK
+ * spans are exported to Langfuse. Next.js calls `register()` once at startup.
  *
- * Depends on: @langfuse/otel, @opentelemetry/sdk-trace-node
+ * Depends on: @vercel/otel, @langfuse/otel, @langfuse/vercel-ai-sdk, ai
  * Used by: Next.js runtime; api/chat imports `langfuseSpanProcessor` for flush
  */
 
+import { registerTelemetry } from 'ai';
 import { LangfuseSpanProcessor } from '@langfuse/otel';
-import { NodeTracerProvider } from '@opentelemetry/sdk-trace-node';
+import { LangfuseVercelAiSdkIntegration } from '@langfuse/vercel-ai-sdk';
+import { registerOTel } from '@vercel/otel';
 
 /**
  * Exported for serverless flush after streaming responses (see api/chat).
- * exportMode 'immediate' is recommended for serverless/short-lived runtimes:
- * each span is sent as soon as it ends rather than waiting for a batch flush.
+ * exportMode 'immediate' sends each Langfuse span as it ends rather than
+ * waiting for a batch flush.
  */
 export const langfuseSpanProcessor = new LangfuseSpanProcessor({
-  exportMode: 'immediate',
-});
-
-const tracerProvider = new NodeTracerProvider({
-  spanProcessors: [langfuseSpanProcessor],
+    exportMode: 'immediate',
 });
 
 export function register() {
-  tracerProvider.register();
-  console.log('[langfuse] instrumentation registered - base URL:', process.env.LANGFUSE_BASE_URL);
+    registerOTel({
+        // Match the service name Vercel uses for default tracing, so these
+        // spans stay on the same service once instrumentation.ts takes over.
+        serviceName: process.env.VERCEL_PROJECT_NAME ?? 'landing',
+        spanProcessors: ['auto', langfuseSpanProcessor],
+    });
+    registerTelemetry(new LangfuseVercelAiSdkIntegration());
+    console.log('[otel] registered - langfuse:', process.env.LANGFUSE_BASE_URL);
 }

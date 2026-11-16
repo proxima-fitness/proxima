@@ -22,7 +22,7 @@
         "node": ">=22"
     },
     "overrides": {
-        "ai": "$ai",
+        "ai": "7.0.173",
         "@types/react": "19.2.8",
         "@types/react-dom": "19.2.3",
         "@payloadcms/next": {
