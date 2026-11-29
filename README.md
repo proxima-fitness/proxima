@@ -8,9 +8,6 @@ You tell Proxima your goals, schedule, equipment, and injuries. Andy builds the 
 
 Open [proximafitness.com](https://proximafitness.com).
 
-Sign in at [app.proximafitness.com](https://app.proximafitness.com).
-
-Connect Hevy on the site. Export a week to Hevy on the site. Claude does not send a week to Hevy.
 
 ## Connect Proxima in Claude
 
@@ -20,8 +17,6 @@ Add Proxima as a connector so Claude can use your Proxima account.
 2. Confirm the name is Proxima and the URL is `https://mcp.proximafitness.com/functions/v1/mcp`.
 3. Open a chat, choose the plus button, then Connectors, and turn Proxima on.
 4. Sign in when Claude asks.
-
-The connector alone does not load the skill files. Upload the plugin in the next section to get them.
 
 If you use Claude Code, run this in a terminal:
 
@@ -45,6 +40,8 @@ To load them in Claude on the web:
 1. Zip the [proxima-training-coach](apps/edge-functions/proxima-training-coach) folder so `.claude-plugin/plugin.json` is at the top of the zip.
 2. In Claude, open Customize, then Plugins, then Upload plugin.
 3. Open the plugin Connectors tab, connect Proxima, and sign in.
+
+4. Alternatively, copy the files into Claude and ask it to turn them into skills for you.
 
 If you use Claude Code, open a terminal in `apps/edge-functions` and run:
 
