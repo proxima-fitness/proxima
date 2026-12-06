@@ -4,7 +4,7 @@
 
 /**
  * @module ConnectMcpButton
- * Hero dropdown: add Proxima MCP in Claude, ChatGPT, or Claude Code; always shows copyable URL.
+ * Hero dropdown: add Proxima MCP in Claude, ChatGPT, or Claude Code. Copy URL lives in the menu.
  * Depends on: dropdown-menu, Button, proxima-mcp, sonner, posthog, lucide-react.
  * Used by: Prompt.
  */
@@ -119,7 +119,6 @@ export function ConnectMcpButton() {
     };
 
     return (
-        <div className="flex w-full max-w-xl flex-col items-center gap-2">
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                     <Button
@@ -179,29 +178,5 @@ export function ConnectMcpButton() {
                     </DropdownMenuItem>
                 </DropdownMenuContent>
             </DropdownMenu>
-
-            {mcpUrl ? (
-                <button
-                    type="button"
-                    onClick={() => {
-                        void copyMcpUrl();
-                    }}
-                    className="group flex max-w-full items-center gap-2 rounded-md px-2 py-1 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
-                    title="Copy Proxima MCP URL"
-                >
-                    <span className="truncate font-mono">{mcpUrl}</span>
-                    {copied ? (
-                        <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                    ) : (
-                        <Copy className="h-3.5 w-3.5 shrink-0 opacity-70 group-hover:opacity-100" aria-hidden />
-                    )}
-                    <span className="sr-only">Copy Proxima MCP URL</span>
-                </button>
-            ) : (
-                <p className="px-2 text-center text-xs text-muted-foreground">
-                    MCP URL not configured. Set NEXT_PUBLIC_PROXIMA_MCP_URL.
-                </p>
-            )}
-        </div>
     );
 }

@@ -23,9 +23,6 @@ export const PositiveReviewsMosaic: React.FC = () => {
         <h2 className="w-full text-center font-tertiary text-3xl font-semibold text-foreground sm:text-4xl">
           Join the community
         </h2>
-        <p className="mx-auto mt-4 max-w-[640px] text-center font-tertiary text-[14px] font-normal leading-[30.8px] text-muted-foreground ss:text-[18px]">
-          Discover what our community has to say about the Proxima experience
-        </p>
       </div>
 
       <div className="mb-8 flex justify-center px-6 sm:px-0">

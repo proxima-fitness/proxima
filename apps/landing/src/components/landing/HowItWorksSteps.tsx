@@ -69,7 +69,7 @@ const steps: IHowItWorksStep[] = [
     },
 ];
 
-/** Numbered How it works accordion. All steps start closed. */
+/** How it works accordion. All steps start closed. */
 export function HowItWorksSteps() {
     return (
         <Accordion
@@ -77,24 +77,16 @@ export function HowItWorksSteps() {
             collapsible
             className="mt-12 w-full"
         >
-            {steps.map((step, index) => (
+            {steps.map((step) => (
                 <AccordionItem
                     key={step.id}
                     value={step.id}
                     className="border-border"
                 >
                     <AccordionTrigger className="gap-4 py-5 font-tertiary text-xl font-semibold tracking-tight text-foreground hover:no-underline sm:text-xl [&[data-state=open]]:text-foreground">
-                        <span className="flex min-w-0 items-start gap-4 text-left">
-                            <span
-                                className="pt-0.5 font-tertiary text-sm font-medium tabular-nums text-muted-foreground"
-                                aria-hidden
-                            >
-                                {String(index + 1).padStart(2, "0")}
-                            </span>
-                            <span className="min-w-0">{step.title}</span>
-                        </span>
+                        <span className="min-w-0 text-left">{step.title}</span>
                     </AccordionTrigger>
-                    <AccordionContent className="pb-5 pl-12 font-tertiary text-sm leading-relaxed text-muted-foreground sm:pl-14">
+                    <AccordionContent className="pb-5 font-tertiary text-sm leading-relaxed text-muted-foreground">
                         {step.body}
                     </AccordionContent>
                 </AccordionItem>
