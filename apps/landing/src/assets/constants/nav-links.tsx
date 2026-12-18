@@ -63,7 +63,7 @@ export const authenticatedNavLinks = [
     // },
     {
         id: "profile",
-        title: "Profile"
+        title: "Training"
     },
     {
         id: "pricing",
@@ -103,10 +103,25 @@ export const navLinks = [
     // },
 ];
 
+/** Insert Developers after Programs. Same order the Sidebar uses. */
+export function navLinksWithDevelopers(
+    links: readonly { id: string; title: string }[],
+): { id: string; title: string }[] {
+    const developers = { id: "developers", title: "Developers" };
+    const programsIdx = links.findIndex((nav) => nav.id === "programs");
+    if (programsIdx < 0) return [...links, developers];
+    return [
+        ...links.slice(0, programsIdx + 1),
+        developers,
+        ...links.slice(programsIdx + 1),
+    ];
+}
+
 /** Nav link id to URL. Used by Navbar and AppSidebar for consistent routing. */
 export const navIdToUrl: Record<string, string> = {
     home: "/",
     programs: "/programs",
+    builder: "/build-program?empty=true",
     developers: "/developers",
     about: "/about",
     pricing: "/pricing",

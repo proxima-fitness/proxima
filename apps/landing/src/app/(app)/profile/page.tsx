@@ -14,8 +14,8 @@ import { ProfileContent } from "./ProfileContent";
 
 
 export const metadata = {
-    title: "Profile | Proxima Fitness",
-    description: "Your profile",
+    title: "Training | Proxima Fitness",
+    description: "Your training",
 };
 
 /** Profile page; delegates to ProfileContent. */

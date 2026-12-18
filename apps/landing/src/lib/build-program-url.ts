@@ -118,7 +118,7 @@ export function resolveWorkoutDetailBackLink(options: {
     chat?: string | null;
 }): TWorkoutDetailBackLink {
     if (options.from !== WORKOUT_DETAIL_FROM_BUILD_PROGRAM) {
-        return { href: "/profile", label: "Back to profile" };
+        return { href: "/profile", label: "Back to training" };
     }
 
     const returnQs = options.returnQs?.trim();
@@ -137,5 +137,5 @@ export function resolveWorkoutDetailBackLink(options: {
         };
     }
 
-    return { href: "/profile", label: "Back to profile" };
+    return { href: "/profile", label: "Back to training" };
 }

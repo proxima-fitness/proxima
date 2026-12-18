@@ -5,8 +5,7 @@
  *
  * Root layout for the main app segment. Wraps all (app) routes with fonts,
  * theme, providers (user, Hevy, sidebar, etc.), and main content area.
- * Navigation is sidebar-only at sm and up; at max-sm a minimal mobile header
- * (sidebar trigger + logo) is shown so the sidebar can be opened as a sheet.
+ * A session, and /auth/*, use the Sidebar. Everyone else gets the top nav.
  * Sits at src/app/(app)/layout.tsx; wraps every page under (app).
  *
  * Depends on: global.css, QueryProvider, theme/sidebar/context providers, UserConsentsShell, Analytics, Toaster, MobileSidebarHeader, AppSidebar.
@@ -21,9 +20,8 @@ import type { Metadata, Viewport } from 'next';
 import { Toaster } from "@/components/ui/sonner";
 import { IsHevyProvider } from "@/contexts/HevyContext";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { AppSidebarDynamic } from "@/components/AppSidebarDynamic";
 import { ConditionalFooterDynamic } from "@/components/footer/ConditionalFooterDynamic";
-import { MobileSidebarHeader } from "@/components/header/MobileSidebarHeader";
+import { AppChrome } from "@/components/header/AppChrome";
 import { Analytics } from "@vercel/analytics/react";
 import NextTopLoader from 'nextjs-toploader';
 import { PostHogClientProvider } from "@/utils/PostHogClientProvider";
@@ -134,9 +132,7 @@ export default function RootLayout({
                                     {/* Above both /profile and /build-program: Edit current week
                                         hands off in memory across the router.push (ADR 0013 / 02). */}
                                     <EditSessionProvider>
-                                    <AppSidebarDynamic />
-                                    <div className="flex-1 min-w-0 bg-background">
-                                        <MobileSidebarHeader />
+                                    <AppChrome>
                                         <main id="main">
                                             <PostHogClientProvider>
                                                 <WorkoutHistorySyncBanner />
@@ -150,7 +146,7 @@ export default function RootLayout({
                                             </PostHogClientProvider>
                                         </main>
                                         <ConditionalFooterDynamic />
-                                    </div>
+                                    </AppChrome>
                                     </EditSessionProvider>
                                     </BuildProgramActionsProvider>
                                 </PoundsOrKgProvider>

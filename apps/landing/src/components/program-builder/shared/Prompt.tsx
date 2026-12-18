@@ -9,7 +9,7 @@
  * Depends on: PromptTemplate, ResumeDraftBanner, UserContext, ProximaStarCanvasDynamic, RotatingHeroTagline. Used by: build-program/landing.
  */
 import { useEffect } from "react";
-import { ConnectMcpButton } from "@/components/landing/ConnectMcpButton";
+// import { ConnectMcpButton } from "@/components/landing/ConnectMcpButton";
 import { ProximaStarCanvasDynamic } from "@/components/landing/proxima-star/ProximaStarCanvasDynamic";
 import { RotatingHeroTagline } from "@/components/landing/RotatingHeroTagline";
 import { useUserContext } from "@/contexts/UserContext";
@@ -17,8 +17,6 @@ import { User } from "@supabase/supabase-js";
 import {
     dark_builder,
     light_builder,
-    proxima_logo,
-    proxima_logo_dark_full_text,
 } from "public";
 import { PromptTemplate } from "./PromptTemplate";
 import { ResumeDraftBanner } from "../ResumeDraftBanner";
@@ -66,22 +64,9 @@ export const Prompt: React.FC<IProps> = ({ userData }) => {
                     <div className="absolute inset-0 bg-linear-to-b from-white/40 via-transparent to-[#dce5ee] dark:from-background/25 dark:via-transparent dark:to-background/35" />
                     <div className="absolute inset-0 hero__vignette" />
                 </div>
-                <div className="relative z-20 hidden w-full shrink-0 justify-center sm:flex">
-                    <img
-                        src={proxima_logo.src}
-                        alt="Proxima"
-                        className="hidden h-11 w-auto dark:block"
-                    />
-                    <img
-                        src={proxima_logo_dark_full_text.src}
-                        alt="Proxima"
-                        className="block h-11 w-auto dark:hidden"
-                    />
-                </div>
-
                 {/* CTA centers in space above product slot - same flex budget as before. */}
                 <div className="relative z-10 flex w-full flex-1 flex-col items-center justify-center px-0 py-6">
-                    <div className="flex w-full flex-col items-center gap-6 sm:gap-8">
+                    <div className="mt-12 flex w-full flex-col items-center gap-6 sm:gap-8">
                         <motion.div
                             className="flex flex-col items-center gap-3 text-center"
                             initial={reduceMotion ? false : { opacity: 0, y: 28 }}
@@ -102,7 +87,7 @@ export const Prompt: React.FC<IProps> = ({ userData }) => {
                         >
                             <ResumeDraftBanner />
                             <PromptTemplate />
-                            <ConnectMcpButton />
+                            {/* <ConnectMcpButton /> */}
                         </motion.div>
                     </div>
                 </div>

@@ -67,7 +67,7 @@ export function WorkoutNotFoundBackLink() {
         <Suspense
             fallback={
                 <span className="mt-6 inline-block text-sm font-medium text-lightSecondary">
-                    Back to profile
+                    Back to training
                 </span>
             }
         >

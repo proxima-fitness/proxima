@@ -23,7 +23,7 @@ export const PersonalRecords: React.FC = () => {
                     Share Personal Records <span style={ { color: "#33bbcf" } }>with <br className="sm:block hidden" /> Friends</span>
                 </h2>
                 <p className={ `text-black dark:text-offWhite ${styles.paragraphWhiteSection} max-w-[470px] mt-5` }>
-                    Track your lifting progress and connect with other members on your profile. See total lifts, followers, and who you follow in one place. View exercises with visuals and 1-rep maxes, and share your personal bests.
+                    Track your lifting progress and connect with other members in Training. See total lifts, followers, and who you follow in one place. View exercises with visuals and 1-rep maxes, and share your personal bests.
                 </p>
             </div>
             <div className={ layout.sectionImg }>

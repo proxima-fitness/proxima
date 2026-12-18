@@ -91,7 +91,7 @@ describe("EditProfileContent", () => {
         render(<EditProfileContent />);
 
         expect(screen.getByRole("heading", { name: "Edit profile" })).toBeTruthy();
-        const backLink = screen.getByRole("link", { name: /Back to profile/i });
+        const backLink = screen.getByRole("link", { name: /Back to training/i });
         expect(backLink.getAttribute("href")).toBe("/profile");
         expect(screen.getByRole("heading", { name: "Identity" })).toBeTruthy();
         expect(screen.getByTestId("edit-profile-identity-form")).toBeTruthy();

@@ -17,7 +17,7 @@ import {
     Search,
     Receipt,
     Crown,
-    UserRound,
+    Dumbbell,
     Trash2,
     Settings,
     LockIcon,
@@ -74,7 +74,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { RecentChatMenuItem } from "@/components/sidebar/RecentChatMenuItem";
-import { authenticatedNavLinks, navLinks, navIdToUrl } from "@/assets/constants/nav-links";
+import { authenticatedNavLinks, navLinks, navIdToUrl, navLinksWithDevelopers } from "@/assets/constants/nav-links";
 import { useBuildProgramActions } from "@/contexts/BuildProgramActionsContext";
 import { newPathLeaveGuard } from "@/hooks/create-leave-guard";
 import { BUILDER_DRAFT_KEY, clearBuilderDraft } from "@/lib/builder-draft";
@@ -102,7 +102,7 @@ const navIdToIcon: Record<string, React.ComponentType<{ className?: string }>> =
     developers: Code2,
     about: Info,
     pricing: Crown,
-    profile: UserRound,
+    profile: Dumbbell,
     "log-in": LogIn,
 };
 
@@ -343,19 +343,11 @@ export function AppSidebar() {
     };
 
     const sidebarNavLinks = user ? authenticatedNavLinks : navLinks;
-    const sidebarItemsToShow = (() => {
-        const filtered = sidebarNavLinks.filter(
+    const sidebarItemsToShow = navLinksWithDevelopers(
+        sidebarNavLinks.filter(
             (nav) => !(nav.id === "pricing" && isPro) && !(nav.id === "log-in" && user),
-        );
-        const programsIdx = filtered.findIndex((nav) => nav.id === "programs");
-        const developers = { id: "developers", title: "Developers" };
-        if (programsIdx < 0) return [...filtered, developers];
-        return [
-            ...filtered.slice(0, programsIdx + 1),
-            developers,
-            ...filtered.slice(programsIdx + 1),
-        ];
-    })();
+        ),
+    );
 
     const shouldShowTestUserToggle =
         !isLoading &&
@@ -517,8 +509,8 @@ export function AppSidebar() {
                                         <DropdownMenuSeparator />
                                         <DropdownMenuItem asChild>
                                             <Link href="/profile" className="cursor-pointer flex items-center gap-2" onClick={closeMobileSidebar}>
-                                                <UserRound className="h-4 w-4" />
-                                                Profile
+                                                <Dumbbell className="h-4 w-4" />
+                                                Training
                                             </Link>
                                         </DropdownMenuItem>
                                         <DropdownMenuSeparator />

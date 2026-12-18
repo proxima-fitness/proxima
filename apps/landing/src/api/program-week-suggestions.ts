@@ -160,7 +160,7 @@ export async function saveProgramWeekSuggestion(
         based_on_week: input.basedOnWeek,
         target_week: input.targetWeek,
         summary: input.summary,
-        changes: input.changes,
+        changes: input.changes ?? [],
         generated_at: generatedAt,
         llm_consumed: llmConsumed,
     };

@@ -75,14 +75,14 @@ describe("resolveWorkoutDetailBackLink", () => {
     it("returns profile link without return context", () => {
         expect(resolveWorkoutDetailBackLink({})).toEqual({
             href: "/profile",
-            label: "Back to profile",
+            label: "Back to training",
         });
     });
 
     it("returns profile link when from is build-program but return context is missing", () => {
         expect(resolveWorkoutDetailBackLink({ from: "build-program" })).toEqual({
             href: "/profile",
-            label: "Back to profile",
+            label: "Back to training",
         });
     });
 });

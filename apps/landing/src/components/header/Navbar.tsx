@@ -31,7 +31,7 @@ import {
     setTestTierOverride,
     type TTestTierOverride,
 } from "@/api/feature-limits";
-import { Crown, Home, PersonStanding, LockIcon, LogIn, Search, UserRound, Trash2, Settings } from "lucide-react";
+import { Crown, Dumbbell, Home, PersonStanding, LockIcon, LogIn, Search, Trash2, Settings } from "lucide-react";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { authenticatedNavLinks, navLinks, navIdToUrl } from "@/assets/constants/nav-links";
 import { useTheme } from "next-themes"
@@ -42,7 +42,7 @@ const navIcons: Record<string, React.ComponentType<{ className?: string }>> = {
     home: Home,
     programs: Search,
     about: PersonStanding,
-    profile: UserRound,
+    profile: Dumbbell,
     pricing: Crown,
     "log-in": LogIn,
 };

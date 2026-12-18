@@ -104,7 +104,7 @@ export function EditProfileContent() {
                         className="inline-flex items-center gap-1.5 text-sm text-secondary transition-colors hover:text-lightSecondary"
                     >
                         <ArrowLeft className="h-4 w-4" aria-hidden />
-                        Back to profile
+                        Back to training
                     </Link>
                     <h1 className="mt-3 text-2xl font-bold tracking-tight sm:mt-4 sm:text-4xl">
                         Edit profile
