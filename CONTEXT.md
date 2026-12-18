@@ -499,10 +499,10 @@ _Avoid_: Using it as this-week SoT after Export, treating last week's Hevy diver
 ### First build
 
 
-Creating a multi-week **Program prescription** on the **New path** (empty grid or a one-week seed such as **Hevy share import** expand). Week 1 is authored, copied across program length, then the **Periodization wave** is applied. The result lands immediately. Distinct from a **Mutation proposal** on an existing program.
+Creating a multi-week **Program prescription** on the **New path** (empty grid or a one-week seed such as **Hevy share import** expand). Week 1 is authored and copied across program length unchanged. The result lands immediately. Distinct from a **Mutation proposal** on an existing program.
 
 
-_Avoid_: First chat turn, week-1-only land without the **Periodization wave**, treating plated clones as a finished **Proxima program**, separate `planProgram` before land
+_Avoid_: First chat turn, applying a **Periodization wave** that rewrites an uploaded week, treating plated clones as a finished **Proxima program**, separate `planProgram` before land
 
 
 
@@ -521,7 +521,7 @@ _Avoid_: Progression, weekProgression, pre-writing kg or logged reps, **AI week 
 ### Progression
 
 
-Updating the next occurrence of the same lift's weight or achieved reps from how that lift was performed. Not in the product. Distinct from **Periodization** and from **AI week suggest**.
+Updating the next occurrence of the same lift's weight or achieved reps from how that lift was performed. Not in the product. ADR 0037 proposes to add it later as a script that runs after a logged workout. Distinct from **Periodization** and from the **Periodization wave**.
 
 
 _Avoid_: Periodization, applying the questionnaire progression system at **First build**, `constraint.progressionHonor` on a first-build grid, silent double-progression in **Hevy program sync**
@@ -532,10 +532,10 @@ _Avoid_: Periodization, applying the questionnaire progression system at **First
 ### Periodization wave
 
 
-Andy-authored week-by-week **Periodization** targets on the **First build** land call (`buildProgram`). Required with week 1 (or share-expand roles). Deltas from week 1 on **Exercise role** mains (RPE and set count). Every week after week 1 must change mains (nonzero RPE or set-count delta, or a **Block boundary** rep range). Absolute rep range only at a **Block boundary**. Accessory RPE/set line only on claimed deload or peak weeks. Code applies it before the grid may land. Distinct from **Progression**.
+Andy-authored week-by-week **Periodization** targets. Paused until ADR 0037. **First build** does not require them and does not apply them. Later weeks are an unchanged copy of week 1, including a **Hevy share import** expand. Distinct from **Progression**.
 
 
-_Avoid_: weekProgression, progression table, overload recipe, per-lift kg arrays, Andy emitting per-week `mutateProgram` `update_set` as the apply path, code-invented default wave, a separate plan tool that only stores the wave, later-week mains left at week-1 zeros
+_Avoid_: weekProgression, progression table, overload recipe, per-lift kg arrays, Andy emitting per-week `mutateProgram` `update_set` as the apply path, code-invented default wave, a separate plan tool that only stores the wave, stamping an uploaded week into different later weeks
 
 
 
@@ -543,7 +543,7 @@ _Avoid_: weekProgression, progression table, overload recipe, per-lift kg arrays
 ### Exercise role
 
 
-Tag on each week-1 exercise row at **First build**: `main`, `accessory`, or `warmup`. The **Periodization wave** attaches to mains. Not persisted on the **Program prescription**. Not sent to Hevy. Distinct from set type `"warmup"` (a lighter set on a working lift).
+Tag on each week-1 exercise row at **First build**: `main`, `accessory`, or `warmup`. Not required while the **Periodization wave** is paused. Not persisted on the **Program prescription**. Not sent to Hevy. Distinct from set type `"warmup"` (a lighter set on a working lift).
 
 
 _Avoid_: Compound flag on a Hevy exercise template, first-row-is-the-main (warmup *rows* sit first), storing the tag for **Edit program** re-stamp
@@ -565,7 +565,7 @@ _Avoid_: Every Sunday, weekly main-lift hopping, using **Selected week**
 ### Mesocycle block
 
 
-Andy-named span of weeks on a **Proxima program** (name, week list, intent) written at **First build**. Claimed phases for the athlete UI and later coach context. Persisted on the program. Distinct from **Block boundary** (the first week of a new block) and from the **Periodization wave** (the numeric deltas). Code checks that a claimed deload-class week is easier and a claimed peak is harder on mains; Jev does not re-judge those phase labels from set-count and RPE alone.
+Andy-named span of weeks on a **Proxima program** (name, week list, intent) written at **First build**. Claimed phases for the athlete UI and later coach context. Persisted on the program. Distinct from **Block boundary** (the first week of a new block) and from the **Periodization wave** (the numeric deltas). The labels stay on the program and do not change loads while the **Periodization wave** is paused. Week-coverage and deload/peak hardness stay in the code and do not run, until ADR 0037.
 
 
 _Avoid_: weekIntents (implementation snapshot field), plan blocks as Soft-fail evidence for skill phase honors, treating persistence as a substitute for the wave
@@ -1094,7 +1094,7 @@ _Avoid_: Jump after Save/Sync, jump on historical cards, jump with no row, jump 
 ### Soft tool failure
 
 
-A coach tool (`buildProgram`, `mutateProgram`, etc.) returns a structured error while the chat stream can continue. The model gets fix text and may retry in-turn. The first miss of an honor id this turn is calm in-progress copy for ordinary users. The second of the same id is a **Program stalemate**, not a third hidden retry. Full raw tool error UI is **Agent debug mode** only. Client always emits PostHog `ai_tool_error` (even when UI is calm). Distinct from a dead turn and from **Hard agent failure**.
+A coach tool (`buildProgram`, `mutateProgram`, etc.) returns a structured error while the chat stream can continue. The model gets fix text and may retry in-turn. The first miss of an honor id this turn is calm in-progress copy for ordinary users, and Andy may retry once. The second miss of a quality check does not stop the land: **First build** lands, a modification returns the **Mutation proposal**, and the reply names each remaining miss. A miss that is not a program (unknown exercise, batch that did not apply) still returns an error. Full raw tool error UI is **Agent debug mode** only. Client always emits PostHog `ai_tool_error` (even when UI is calm). Distinct from a dead turn and from **Hard agent failure**.
 
 
 _Avoid_: Tool crash (implies hard fail), validation error shown to user, treating soft reject as generation failure, Workout generation failed on a Soft tool failure
@@ -1270,7 +1270,7 @@ _Avoid_: Explicit request (implies confirm UI), agent-inferred removal, program-
 ### Mutation constraint gate
 
 
-Hard check on agent-proposed program changes against structured Constraint profile fields that a **Hevy exercise template** can match on equipment or primary muscle group (excluded equipment, excluded areas, injuries that name a muscle group) plus structural rules such as no emptied training days. Runs before those changes reach the builder. Does not apply to manual grid edits or Sync. Those honor the user's explicit program state. Does not cover Constraint profile preferences, semantic health limits the string miss, or Training profile. Those are **Program sanity check**.
+Hard check on agent-proposed program changes against structured Constraint profile fields that a **Hevy exercise template** can match on equipment or primary muscle group (excluded equipment, excluded areas, injuries that name a muscle group) plus structural rules such as no emptied training days. Runs before those changes reach the builder. The first miss rejects the batch. The second miss of the same check returns the **Mutation proposal**, and the reply names the rule. Does not apply to manual grid edits or Sync. Those honor the user's explicit program state. Does not cover Constraint profile preferences, semantic health limits the string miss, or Training profile. Those are **Program sanity check**.
 
 
 _Avoid_: Sync validator, ConstraintAwareMutation (ticket name), advisory prompt-only check, treating the gate as a full Constraint profile lock
@@ -1281,7 +1281,7 @@ _Avoid_: Sync validator, ConstraintAwareMutation (ticket name), advisory prompt-
 ### Program sanity check
 
 
-Named check on a proposed program snapshot before it lands on the builder (**First build** or **Program mutation batch**). **First build** is judged on the full periodized program after the **Periodization wave** is applied, not on week 1 alone. Later batches only re-check what the new work can break (injury, equipment, warmup). Code owns schema, ids, empty days, week-coverage (later-week mains still matching week 1 fail **First build** unless a **Program stalemate** same-week skip this build), and claimed deload / peak hardness vs the prior week. Injury and excluded-equipment semantic checks are per unique exercise title × each saved string on that snapshot. A clear miss names the lift and gets one swap; if that lift still clearly violates, that is a **Program stalemate**. An uncertain score lands. Preferred split, exercise variability, and warmup follow Training profile fit: this-turn chat wins, an uncertain score lands, and they do not reach a **Program stalemate**. Skill phase-honor questions (`stimulusHonor`, `weekIntentHonor`, `periodizationCoverage`) do not Soft-fail **First build**. Does not run on manual grid edits or Sync.
+Named check on a proposed program snapshot before it lands on the builder (**First build** or **Program mutation batch**). **First build** is judged on the copied weeks, not on a **Periodization wave**. Later batches only re-check what the new work can break (injury, equipment, warmup). Week-coverage and deload/peak hardness do not run until ADR 0037. Injury and excluded-equipment semantic checks are per unique exercise title × each saved string on that snapshot. The first clear miss is a retry. The second miss lands, and the reply names the lift and the saved limit. An uncertain score lands. Preferred split, exercise variability, and warmup follow Training profile fit: this-turn chat wins, an uncertain score lands. Skill phase-honor questions (`stimulusHonor`, `weekIntentHonor`, `periodizationCoverage`) do not Soft-fail **First build**. Does not run on manual grid edits or Sync.
 
 
 _Avoid_: Program verdict, catalog entry, scorecard (`rateProgram`), Mutation constraint gate (the substring/empty-day subset only), Jev on a week-1-only land without the wave, one blob injury/equipment question for the whole grid, `constraint.progressionHonor` as a **First build** question, Jev grading Accumulation / Peak from title + set count + RPE alone
@@ -1292,7 +1292,7 @@ _Avoid_: Program verdict, catalog entry, scorecard (`rateProgram`), Mutation con
 ### Program stalemate
 
 
-Nothing lands, and the user has to choose. For a saved injury or excluded-equipment string, this is a named lift that still clearly violates after one swap: remove that string (**User-stated change**) or replace that lift. Preferred split, exercise variability, and warmup do not reach this card. Week-coverage and Training/skill misses keep their existing choices (same-week skip this **First build**, **User-stated exception**, or a different ask). Distinct from a hidden first miss and from **Hard agent failure**.
+Paused for quality misses until ADR 0037. A second quality miss lands with a named warning in the reply. The card that made the user choose before anything landed is not used. Distinct from a hidden first miss and from **Hard agent failure**.
 
 
 _Avoid_: Workout generation failed, Jev popup, retry dialog, Soft-fail escalation, honor check (the question ids), landing a rejected week to dodge a timer, asking the user to drop body limits without naming the conflicting lift
@@ -1303,7 +1303,7 @@ _Avoid_: Workout generation failed, Jev popup, retry dialog, Soft-fail escalatio
 ### User-stated exception
 
 
-The user named a program outcome that would fail a Training profile or skill-principle **Program sanity check** (short day, skip a deload Andy invented, delete a lift they do not want, every week the same), or a this-turn chat that names a different preferred split, exercise variability, or warmup. Those checks do not reject, and the program lands. Skipping **Periodization** is this, not a skipped **Questionnaire advanced**. A **Program stalemate** "same week every week" choice skips week-coverage for that **First build** only. Saved injuries, excluded equipment, and the **Mutation constraint gate** still reject until a **User-stated change** or **Edit profile**.
+The user named a program outcome that would fail a Training profile or skill-principle **Program sanity check** (short day, skip a deload Andy invented, delete a lift they do not want, every week the same), or a this-turn chat that names a different preferred split, exercise variability, or warmup. Those checks do not reject on the first miss when the ask is clear, and the program lands. A second miss on saved injuries, excluded equipment, or the **Mutation constraint gate** warns in the reply and lands. It does not wait for a **User-stated change**.
 
 
 _Avoid_: User-stated change (that term is for removing a saved constraint), taste override of a hard constraint, slapping the user for an explicit ask, skipped **Questionnaire advanced** as a same-week skip

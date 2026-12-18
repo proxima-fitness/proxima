@@ -36,7 +36,6 @@ import {
     isHevyShareImportSuccess,
     type TImportHevyShareFolderToolOutput,
 } from "@/app/api/chat/tools/hevy-share";
-import { plateThenStamp } from "@/app/api/chat/sanity/snapshot";
 import type { TPeriodizationWave } from "@/app/api/chat/sanity/periodization-wave";
 import type { TExerciseRoleAssignment } from "@/app/api/chat/sanity/types";
 import { assignBuilderExerciseKeys } from "@/components/program-builder/utils/builder-exercise-key";
@@ -1039,22 +1038,10 @@ export const tryCommitAtomicBuildProgramAndMutations = (
     const commitKey = getAtomicBuildCommitKey(snap, messages, effectiveWeeks);
     if (lastAtomicCommitKeyRef.current === commitKey) return { committed: false };
 
-    let doc: THevyRoutine[];
-    if (snap.periodizationWave && snap.exerciseRoles?.length) {
-        const stamped = plateThenStamp(
-            snap.baseWeekRoutines,
-            snap.periodizationWave,
-            snap.exerciseRoles,
-            effectiveWeeks,
-        );
-        if (!stamped.ok) {
-            toast.error(stamped.message);
-            return { committed: false };
-        }
-        doc = stamped.program;
-    } else {
-        doc = buildFullProgramFromFirstWeek(snap.baseWeekRoutines, snap.totalDays, effectiveWeeks);
-    }
+    // ADR 0037: Periodization wave stamp is paused. Week-coverage and
+    // deload/peak hardness stay in week-coverage.ts and do not run.
+    // plateThenStamp(snap.baseWeekRoutines, snap.periodizationWave, snap.exerciseRoles, effectiveWeeks)
+    let doc = buildFullProgramFromFirstWeek(snap.baseWeekRoutines, snap.totalDays, effectiveWeeks);
 
     if (snap.mergedOperations.length > 0) {
         const result = applyOperations(doc, snap.mergedOperations);

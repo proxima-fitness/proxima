@@ -91,9 +91,11 @@ describe("chat instructions.ts", () => {
                 programLength: 8,
             });
 
-            expect(prompt).toContain("**Periodization wave**");
-            expect(prompt).toContain("required **Periodization wave**");
-            expect(prompt).toContain("call **buildProgram** again with the full input (a corrected wave goes on that same call)");
+            expect(prompt).toContain("Do not send a **Periodization wave**");
+            expect(prompt).toContain("paused, ADR 0037");
+            expect(prompt).not.toContain("required **Periodization wave**");
+            expect(prompt).toContain("call **buildProgram** again with the full input");
+            expect(prompt).not.toContain("a corrected wave");
             expect(prompt).toContain("not a **mutateProgram** batch");
             expect(prompt).toContain("short summary of what landed, not an Accept ask");
             expect(prompt).not.toContain("periodize after buildProgram");
@@ -106,8 +108,9 @@ describe("chat instructions.ts", () => {
             const describe = (name: keyof typeof tools) =>
                 (tools[name] as { description?: string }).description ?? "";
 
-            expect(describe("buildProgram")).toContain("required **Periodization wave**");
-            expect(describe("buildProgram")).toContain("applies the wave from this same call");
+            expect(describe("buildProgram")).toContain("Periodization wave is paused");
+            expect(describe("buildProgram")).toContain("copies week 1 across the program unchanged");
+            expect(describe("buildProgram")).not.toContain("applies the wave");
             expect(describe("buildProgram")).toContain("call buildProgram again with the full input");
             expect(describe("readProgram")).not.toMatch(/periodiz/i);
             expect(describe("readProgram")).toContain("live-grid **mutateProgram**");
@@ -650,13 +653,10 @@ describe("chat instructions.ts", () => {
             });
 
             expect(clicked.startsWith(REPLACE_LIFT_MESSAGE_PREFIX)).toBe(true);
-            expect(prompt).toContain("**Program stalemate card replies:**");
-            expect(prompt).toContain(`\`${REPLACE_LIFT_MESSAGE_PREFIX} swap <title>`);
-            expect(prompt).toContain("means keep that limit");
-            expect(prompt).toContain("Do **not** remove the limit");
-            expect(prompt).toContain("`I no longer have this constraint: <limit>` is a **User-stated change**");
-            expect(prompt).toContain("call **buildProgram** again with the full input");
-            expect(prompt).toContain("not a **mutateProgram** proposal");
+            expect(prompt).toContain("**Quality miss:**");
+            expect(prompt).toContain("does not open a Program stalemate card");
+            expect(prompt).toContain("warning lines unchanged");
+            expect(prompt).not.toContain("**Program stalemate card replies:**");
         });
 
         it("teaches near-duplicate injury avoidance in the prompt and updateConstraintProfile (C8)", () => {
@@ -690,17 +690,16 @@ describe("chat instructions.ts", () => {
 
         it("build-program teaches buildProgram once with a required wave that Andy writes", () => {
             expect(buildSkill).toContain("### buildProgram once");
-            expect(buildSkill).toContain("required `periodizationWave`");
-            expect(buildSkill).toContain("you still write a full wave yourself");
-            expect(buildSkill).toContain("Code never fills in a wave for you");
+            expect(buildSkill).toContain("Do not send `periodizationWave`");
+            expect(buildSkill).toContain("paused (ADR 0037)");
+            expect(buildSkill).not.toContain("required `periodizationWave`");
             expect(buildSkill).not.toContain("default wave");
         });
 
         it("build-program teaches the stalemate card replies and near-duplicate injuries", () => {
-            expect(buildSkill).toContain("### After a Program stalemate");
-            expect(buildSkill).toContain(`**\`${REPLACE_LIFT_MESSAGE_PREFIX} swap <title>`);
-            expect(buildSkill).toContain("Do not remove the limit");
-            expect(buildSkill).toContain("**`I no longer have this constraint: <limit>`** This is a **User-stated change**");
+            expect(buildSkill).toContain("There is no Program stalemate card for that miss");
+            expect(buildSkill).toContain("Put each warning line in the visible summary, unchanged");
+            expect(buildSkill).not.toContain("### After a Program stalemate");
             expect(buildSkill).toContain("Do not add an entry that sounds very similar to one already there");
         });
 

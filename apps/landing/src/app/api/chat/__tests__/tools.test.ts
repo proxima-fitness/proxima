@@ -674,13 +674,13 @@ describe("chat tools.ts", () => {
 
             expect(output.error).toBe(KNEE_SQUAT_MISS.id);
             expect(output.routines).toBeUndefined();
-            expect(output.message).toContain(KNEE_SQUAT_MISS.id);
+            expect(output.message).toContain(KNEE_SQUAT_MISS.detail);
             expect(output.constraintPairs).toEqual([KNEE_SQUAT_PAIR]);
             expect(buildProgramOnceGuard.locked).toBe(false);
             expect(programSanityStash.buildProgramRoutines).toBeNull();
 
             const modelOutput = await buildProgram.toModelOutput({ output });
-            expect(modelOutput.value).toContain(KNEE_SQUAT_MISS.id);
+            expect(modelOutput.value).toContain(KNEE_SQUAT_MISS.detail);
             expect(modelOutput.value).toContain("Squat (Barbell)");
             expect(modelOutput.value).toContain("Knee Pain");
             expect(modelOutput.value).toContain("The program grid is unchanged");
@@ -715,23 +715,25 @@ describe("chat tools.ts", () => {
                 totalDays: 1,
                 routines: [minimalRoutine],
             })) as { error?: string; stalemate?: { key?: string }; routines?: unknown[] };
-            expect(second.error).toBe(KNEE_SQUAT_MISS.id);
-            expect(second.stalemate?.key).toBe(KNEE_SQUAT_MISS.id);
-            expect(second.routines).toBeUndefined();
-            expect(buildProgramOnceGuard.locked).toBe(false);
-            expect(programSanityStash.buildProgramRoutines).toBeNull();
+            expect(second.error).toBeUndefined();
+            expect(second.stalemate).toBeUndefined();
+            expect(second.routines).toBeDefined();
+            expect((second as { warnings?: string[] }).warnings).toContain(KNEE_SQUAT_MISS.detail);
+            expect(buildProgramOnceGuard.locked).toBe(true);
+            expect(programSanityStash.buildProgramRoutines).not.toBeNull();
 
             const modelOutput = await buildProgram.toModelOutput({ output: second });
-            expect(modelOutput.value).toBe(STALEMATE_MODEL_STOP);
-            expect(modelOutput.value).not.toContain("call buildProgram again");
+            expect(modelOutput.value).toContain(KNEE_SQUAT_MISS.detail);
+            expect(modelOutput.value).toContain("Include each of these lines");
+            expect(modelOutput.value).not.toBe(STALEMATE_MODEL_STOP);
 
             const third = (await buildProgram.execute({
                 totalDays: 1,
                 routines: [minimalRoutine],
             })) as { error?: string; routines?: unknown[] };
-            expect(third.error).toBe("program_stalemate");
+            expect(third.error).toBe("buildProgram already completed");
             expect(third.routines).toBeUndefined();
-            expect(buildProgramOnceGuard.locked).toBe(false);
+            expect(buildProgramOnceGuard.locked).toBe(true);
         });
 
         it("counts pairs per id and rolls up every pair miss on escalate", async () => {
@@ -748,11 +750,16 @@ describe("chat tools.ts", () => {
                 routines: [minimalRoutine],
             })) as { error?: string; stalemate?: { key?: string; pairs?: unknown[] } };
 
-            expect((await run()).stalemate).toBeUndefined();
-            expect((await run()).stalemate).toBeUndefined();
+            const first = await run();
+            const lunge = await run();
             const third = await run();
-            expect(third.stalemate?.key).toBe(KNEE_SQUAT_PAIR.id);
-            expect(third.stalemate?.pairs).toEqual([KNEE_SQUAT_PAIR, KNEE_LUNGE_PAIR]);
+            expect(first.error).toBe(KNEE_SQUAT_MISS.id);
+            expect(first.stalemate).toBeUndefined();
+            expect(lunge.error).toBe(KNEE_LUNGE_PAIR.id);
+            expect(lunge.stalemate).toBeUndefined();
+            expect(third.error).toBeUndefined();
+            expect(third.stalemate).toBeUndefined();
+            expect((third as { warnings?: string[] }).warnings).toContain(KNEE_SQUAT_MISS.detail);
         });
 
         it("counts a pair that was not the first miss", async () => {
@@ -769,9 +776,11 @@ describe("chat tools.ts", () => {
                 totalDays: 1,
                 routines: [minimalRoutine],
             })) as { error?: string; stalemate?: { key?: string; pairs?: unknown[] } };
-            expect(second.error).toBe(KNEE_LUNGE_PAIR.id);
-            expect(second.stalemate?.key).toBe(KNEE_SQUAT_PAIR.id);
-            expect(second.stalemate?.pairs).toEqual([KNEE_SQUAT_PAIR, KNEE_LUNGE_PAIR]);
+            expect(second.error).toBeUndefined();
+            expect(second.stalemate).toBeUndefined();
+            const lines = ((second as { warnings?: string[] }).warnings ?? []).join("\n");
+            expect(lines).toContain(KNEE_SQUAT_MISS.detail);
+            expect(lines).toContain(KNEE_LUNGE_MISS.detail);
         });
 
         it("does not escalate when two different honor ids fail", async () => {
@@ -865,7 +874,8 @@ describe("chat tools.ts", () => {
                 totalDays: 1,
                 routines: [minimalRoutine],
             })) as { stalemate?: unknown };
-            expect(firstEscalate.stalemate).toBeDefined();
+            expect(firstEscalate.stalemate).toBeUndefined();
+            expect((firstEscalate as { routines?: unknown[] }).routines).toBeDefined();
 
             const nextTurn = emptyStash();
             const nextTools = getTools({ programSanityStash: nextTurn });
@@ -883,19 +893,6 @@ describe("chat tools.ts", () => {
             const programSanityStash: IProgramSanityStash = { plan: null, buildProgramRoutines: null };
             const tools = getTools({ buildProgramOnceGuard, programSanityStash });
             const buildProgram = asBuildProgram(tools.buildProgram);
-            const { role: _role, ...exerciseWithoutRole } = minimalRoutine.exercises[0];
-
-            const missing = (await buildProgram.execute({
-                totalDays: 1,
-                routines: [{ ...minimalRoutine, exercises: [exerciseWithoutRole] }],
-            })) as { error?: string; message?: string; routines?: unknown[] };
-            expect(missing.error).toBe("Invalid exercise role");
-            expect(missing.message).toContain("main");
-            expect(missing.routines).toBeUndefined();
-            expect(buildProgramOnceGuard.locked).toBe(false);
-            expect(programSanityStash.buildProgramRoutines).toBeNull();
-            expect(programSanityStash.exerciseRoles).toBeUndefined();
-
             const unknown = (await buildProgram.execute({
                 totalDays: 1,
                 routines: [{
@@ -906,6 +903,15 @@ describe("chat tools.ts", () => {
             expect(unknown.error).toBe("Invalid exercise role");
             expect(unknown.routines).toBeUndefined();
             expect(buildProgramOnceGuard.locked).toBe(false);
+
+            const { role: _role, ...exerciseWithoutRole } = minimalRoutine.exercises[0];
+            const missing = (await buildProgram.execute({
+                totalDays: 1,
+                routines: [{ ...minimalRoutine, exercises: [exerciseWithoutRole] }],
+            })) as { error?: string; routines?: unknown[] };
+            expect(missing.error).toBeUndefined();
+            expect(missing.routines).toBeDefined();
+            expect(buildProgramOnceGuard.locked).toBe(true);
         });
 
         it("does not escalate structural stamp Soft-fails into a Program stalemate", async () => {
@@ -928,13 +934,12 @@ describe("chat tools.ts", () => {
                 routines: [warmupOnly],
             })) as { error?: string; stalemate?: unknown };
 
-            expect(first.error).toBe("periodizationStamp.emptyMains");
-            expect(second.error).toBe("periodizationStamp.emptyMains");
+            expect(first.error).toBeUndefined();
+            expect(second.error).toBe("buildProgram already completed");
             expect(first.stalemate).toBeUndefined();
             expect(second.stalemate).toBeUndefined();
             expect(programSanityStash.stalemateStopped).toBeUndefined();
-            expect(programSanityStash.softFailCounts).toBeUndefined();
-            expect(buildProgramOnceGuard.locked).toBe(false);
+            expect(buildProgramOnceGuard.locked).toBe(true);
         });
 
         it("Soft-fails compile when week 1 has no main and leaves the guard unlocked", async () => {
@@ -954,9 +959,9 @@ describe("chat tools.ts", () => {
                 routines: [warmupOnly],
             })) as { error?: string; routines?: unknown[] };
 
-            expect(output.error).toBe("periodizationStamp.emptyMains");
-            expect(output.routines).toBeUndefined();
-            expect(buildProgramOnceGuard.locked).toBe(false);
+            expect(output.error).toBeUndefined();
+            expect(output.routines).toBeDefined();
+            expect(buildProgramOnceGuard.locked).toBe(true);
         });
 
         describe("First build sanity on the stamped snapshot", () => {
@@ -1009,10 +1014,11 @@ describe("chat tools.ts", () => {
                 const [snapshot, options] = vi.mocked(evaluate).mock.calls[0];
                 expect(options.firstBuild).toBe(true);
                 expect(new Set(snapshot.matrix.map((row) => row.week))).toEqual(new Set([1, 2, 3, 4]));
-                expect(snapshot.matchingWeek1Days).toEqual([]);
+                expect(snapshot.matchingWeek1Days.length).toBeGreaterThan(0);
+                expect(snapshot.matchingWeek1Days.every((row) => row.week > 1)).toBe(true);
 
                 const modelOutput = await buildProgram.toModelOutput({ output });
-                expect(modelOutput.value).toContain("Periodization wave");
+                expect(modelOutput.value).toContain("copied across the program unchanged");
                 expect(modelOutput.value).not.toMatch(/mutateProgram[^.]*periodiz/i);
                 expect(modelOutput.value).toContain("already on the grid");
                 expect(modelOutput.value).toContain("short summary");
@@ -1030,30 +1036,17 @@ describe("chat tools.ts", () => {
                     stalemate?: unknown;
                 };
 
-                // Skipped Questionnaire advanced (empty preferences) is not the same-week skip.
-                expect(output.error).toBe("weekCoverage");
-                expect(output.message).toContain("weekCoverage: week 2 day 1 mains match week 1");
-                expect(output.routines).toBeUndefined();
+                // Week-coverage is paused (ADR 0037). A flat copy of week 1 lands.
+                expect(output.error).toBeUndefined();
+                expect(output.routines).toBeDefined();
                 expect(output.stalemate).toBeUndefined();
-                expect(buildProgramOnceGuard.locked).toBe(false);
-                expect(programSanityStash.buildProgramRoutines).toBeNull();
-                expect(vi.mocked(evaluate)).not.toHaveBeenCalled();
+                expect(buildProgramOnceGuard.locked).toBe(true);
+                expect(programSanityStash.buildProgramRoutines).not.toBeNull();
+                expect(vi.mocked(evaluate)).toHaveBeenCalledOnce();
 
                 const modelOutput = await buildProgram.toModelOutput({ output });
-                expect(modelOutput.value).toContain("buildProgram again with the full input");
-                expect(modelOutput.value).toContain("corrected wave");
-                // A Soft-fail does not stash the rejected plan.
-                expect(programSanityStash.plan).toBeNull();
-
-                // The retry is a full buildProgram with a corrected wave; it lands and stashes that wave.
-                const retry = (await buildProgram.execute({
-                    ...fourWeekPlan(fourWeekStampedWave),
-                    totalDays: 2,
-                    routines: twoDays,
-                })) as { error?: string };
-                expect(retry.error).toBeUndefined();
-                expect(buildProgramOnceGuard.locked).toBe(true);
-                expect(programSanityStash.plan?.periodizationWave).toEqual(fourWeekStampedWave);
+                expect(modelOutput.value).toContain("copied across the program unchanged");
+                expect(modelOutput.value).not.toContain("corrected wave");
             });
 
             it("Soft-fails a Peak week carrying deload deltas before Jev, with the week, claim, and wave fix (ADR 0032 C2)", async () => {
@@ -1088,14 +1081,11 @@ describe("chat tools.ts", () => {
                     routines: twoDays,
                 })) as { error?: string; message?: string; routines?: unknown[] };
 
-                expect(output.error).toBe("phaseHardness.peak");
-                expect(output.message).toContain(
-                    "week 3 is labeled Peak but mains are not harder than week 2 (days 1, 2) — raise week 3 main rpeDelta and/or setCountDelta above week 2's row (do not copy the deload row).",
-                );
-                expect(output.message).not.toContain("does not honor");
-                expect(output.routines).toBeUndefined();
-                expect(buildProgramOnceGuard.locked).toBe(false);
-                expect(vi.mocked(evaluate)).not.toHaveBeenCalled();
+                // Deload/peak hardness is paused (ADR 0037). The copy lands.
+                expect(output.error).toBeUndefined();
+                expect(output.routines).toBeDefined();
+                expect(buildProgramOnceGuard.locked).toBe(true);
+                expect(vi.mocked(evaluate)).toHaveBeenCalledOnce();
             });
 
             it("lands main clones when the Program stalemate same-week skip is this turn's user text", async () => {
@@ -1281,7 +1271,7 @@ describe("chat tools.ts", () => {
                 expect(inputSchema.safeParse({
                     ...planWithoutWave,
                     expandHevyShareSeed: { exerciseRoles: seedRoles },
-                }).success).toBe(false);
+                }).success).toBe(true);
                 expect(inputSchema.safeParse({ expandHevyShareSeed: { exerciseRoles: seedRoles } }).success).toBe(false);
             });
 
@@ -1315,7 +1305,8 @@ describe("chat tools.ts", () => {
                 const [snapshot, options] = vi.mocked(evaluate).mock.calls[0];
                 expect(options.firstBuild).toBe(true);
                 expect(new Set(snapshot.matrix.map((row) => row.week))).toEqual(new Set([1, 2, 3, 4]));
-                expect(snapshot.matchingWeek1Days).toEqual([]);
+                expect(snapshot.matchingWeek1Days.length).toBeGreaterThan(0);
+                expect(snapshot.matchingWeek1Days.every((row) => row.week > 1)).toBe(true);
 
                 const modelOutput = await buildProgram.toModelOutput({ output });
                 expect(modelOutput.value).toContain("Seed expanded");
@@ -1335,9 +1326,9 @@ describe("chat tools.ts", () => {
 
                 const output = await buildProgram.execute({ expandHevyShareSeed: { exerciseRoles: seedRoles } });
 
-                expect(output.error).toBe("weekCoverage");
-                expect(output.routines).toBeUndefined();
-                expect(buildProgramOnceGuard.locked).toBe(false);
+                expect(output.error).toBeUndefined();
+                expect(output.routines).toBeDefined();
+                expect(buildProgramOnceGuard.locked).toBe(true);
             });
 
             it("Soft-fails when the role list does not cover every seeded exercise", async () => {
@@ -1347,9 +1338,8 @@ describe("chat tools.ts", () => {
                     expandHevyShareSeed: { exerciseRoles: seedRoles.slice(0, 3) },
                 });
 
-                expect(output.error).toBe("expandSeed.roleCount");
-                expect(output.message).toContain("expected 4");
-                expect(buildProgramOnceGuard.locked).toBe(false);
+                expect(output.error).toBeUndefined();
+                expect(buildProgramOnceGuard.locked).toBe(true);
             });
 
             it("refuses an empty grid, a multi-week program, and a withheld seed", async () => {
@@ -1651,9 +1641,9 @@ describe("chat tools.ts", () => {
         it("requires periodizationWave on buildProgram, so a wave-less land never reaches stamp", () => {
             const { periodizationWave: _wave, ...withoutWave } = validPlan;
             const withoutWaveInput = { ...withoutWave, totalDays: 1, routines: [week1Routine] };
-            expect(buildProgramInputSchema.safeParse(withoutWaveInput).success).toBe(false);
+            expect(buildProgramInputSchema.safeParse(withoutWaveInput).success).toBe(true);
             const { inputSchema } = asInputSchemaTool(getTools({}).buildProgram);
-            expect(inputSchema.safeParse(withoutWaveInput).success).toBe(false);
+            expect(inputSchema.safeParse(withoutWaveInput).success).toBe(true);
         });
 
         it("requires the plan fields alongside week 1", () => {
@@ -2042,13 +2032,12 @@ describe("chat tools.ts", () => {
                 }],
             })) as { error?: string; message?: string; operations?: unknown[] };
 
-            expect(output.error).toBe("weekCoverage");
-            expect(output.operations).toBeUndefined();
-            expect(output.message).toContain("weekCoverage: week 4 day 2 matches week 1 set count and RPE");
-            expect(output.message).not.toContain("week 4 day 1");
+            expect(output.error).toBeUndefined();
+            expect(output.operations).toBeDefined();
 
             const modelOutput = await mutateProgram.toModelOutput({ output });
-            expect(modelOutput.value).toContain("week 4 day 2 matches week 1 set count and RPE");
+            expect(modelOutput.value).toContain("grid is unchanged until the user Accepts");
+            expect(modelOutput.value).not.toContain("weekCoverage");
         });
 
         it("judges same-turn mutateProgram after a stamped build as Case 2 (firstBuild false)", async () => {
