@@ -18,7 +18,7 @@ import { buildAuthLoginHref } from "@/lib/sign-in-return";
 import { cn } from "@/lib/utils";
 import { proxima_logo, proxima_logo_black, proxima_logo_dark_full_text, proxima_logo_white } from "public";
 
-const RESOURCE_IDS = new Set(["developers", "about"]);
+const RESOURCE_IDS = new Set(["developers", "about", "pricing"]);
 
 /** Gravl's light pill shadow. Dark keeps a soft drop without a hard edge. */
 const navShadow = "shadow-[0_0_0_1px_#00000005,0_1px_1px_0.5px_#00000005,0_3px_3px_1.5px_#00000005,0_6px_6px_-3px_#00000005,0_12px_12px_-6px_#00000005,0_24px_24px_-12px_#00000005] dark:shadow-[0_12px_24px_-8px_rgba(0,0,0,0.45)]";
