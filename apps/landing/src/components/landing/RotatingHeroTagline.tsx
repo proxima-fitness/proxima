@@ -4,8 +4,8 @@
 
 /**
  * @module RotatingHeroTagline
- * Homepage hero headline. Cycles four space-themed lines by decrypting
- * ciphertext left to right. Used by: Prompt.
+ * Homepage hero headline. Cycles three lines by decrypting ciphertext
+ * left to right. Used by: Prompt.
  * Depends on: motion, motion/react.
  */
 
@@ -14,10 +14,9 @@ import { animate } from "motion";
 import { useReducedMotion } from "motion/react";
 
 export const HERO_TAGLINES = [
-    "The Universe finally revolves around You.",
-    "Small Star. Massive Pull Day.",
-    "Plans Change. Your Program should too.",
-    "Ground Control for your Training.",
+    "Reddit's programs, in Hevy.",
+    "Houston, we have progression",
+    "Ground control for your training",
 ] as const;
 
 export const HERO_TAGLINE_HOLD_MS = 5000;

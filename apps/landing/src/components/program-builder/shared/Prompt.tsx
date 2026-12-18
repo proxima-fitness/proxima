@@ -75,8 +75,8 @@ export const Prompt: React.FC<IProps> = ({ userData }) => {
                         >
                             <RotatingHeroTagline />
                             <div className="px-12 text-center text-base font-normal leading-tight text-muted-foreground sm:text-lg max-sm:px-2 xl:text-xl">
-                                <span className="block">Proxima builds an adaptive personalized plan from your constraints and workout logs.</span>
-                                <span className="block">Train in your fitness app and your plan will tailor itself to you.</span>
+                                <span className="block">Pick nSuns, GZCLP, 5/3/1 or write your own rules, with the Proxima Rules Engine.</span>
+                                <span className="block">Log in Hevy. Proxima uses your rules to apply progression.</span>
                             </div>
                         </motion.div>
                         <motion.div
