@@ -83,34 +83,19 @@ import { softToolErrorResult } from './soft-tool-fail-log';
 import {
     constraintPairMisses,
     evaluate,
-    formatEvaluateMessage,
     type TEvaluateMiss,
 } from '../sanity/evaluate';
 import {
     buildSanitySnapshot,
-    plateThenStamp,
     plateWeek1Across,
     resolvePlateWeekCount,
 } from '../sanity/snapshot';
 import {
-    evaluateFirstBuildPhaseHardness,
-    evaluateFirstBuildWeekCoverage,
-    evaluateWeekCoverage,
-    formatFirstBuildWeekCoverageMessage,
-    formatPhaseHardnessMessage,
-    formatWeekCoverageMessage,
-    planWeekIntents,
-} from '../sanity/week-coverage';
-import {
     applySameWeekSkipFromUserMessage,
-    buildStalematePayload,
-    escalateKey,
     isStalemateOutput,
     recordConstraintPairMisses,
-    stalemateKeyForError,
     STALEMATE_ERROR,
     STALEMATE_MODEL_STOP,
-    type TStalemateExerciseMeta,
 } from '../sanity/stalemate';
 import {
     periodizationWaveSchema,
@@ -254,8 +239,8 @@ export const buildProgramInputSchema = z
         goal: z.string().min(1).max(500).describe('Primary goal in plain language.'),
         daysPerWeek: z.number().int().min(1).max(7).describe('Training days per week.'),
         blocks: z.array(planBlockSchema).min(1).describe('Mesocycle blocks covering the program.'),
-        periodizationWave: periodizationWaveSchema.describe(
-            'Required Periodization wave: one row per 1-based week. Main deltas from week 1; accessory only on claimed deload / unload / taper / peak weeks; mainRepRange only on a Block boundary after week 1.',
+        periodizationWave: periodizationWaveSchema.optional().describe(
+            'Paused until ADR 0037. Ignored. Later weeks are a copy of week 1.',
         ),
         notes: z.array(z.string()).optional().describe('Programming rules (e.g. swap variations only at block boundaries).'),
         totalDays: z
@@ -311,8 +296,9 @@ export const buildProgramInputSchema = z
                                     ),
                                 role: z
                                     .enum(EXERCISE_ROLES)
+                                    .optional()
                                     .describe(
-                                        'Exercise role for the Periodization wave: main, accessory, or warmup. Warmup *rows* are tagged here; set type "warmup" is a different object.',
+                                        'Optional while the Periodization wave is paused (ADR 0037). main, accessory, or warmup.',
                                     ),
                                 sets: z
                                     .array(
@@ -377,8 +363,8 @@ export const buildProgramInputSchema = z
                                 .describe('Exercise role for the Periodization wave: main, accessory, or warmup.'),
                         }),
                     )
-                    .min(1)
-                    .describe('One Exercise role per exercise on the seeded week, every day. Length must equal the seed exercise count.'),
+                    .optional()
+                    .describe('Optional while the Periodization wave is paused (ADR 0037).'),
             })
             .optional()
             .describe(
@@ -386,7 +372,8 @@ export const buildProgramInputSchema = z
             ),
     })
     .superRefine((data, ctx) => {
-        refinePeriodizationWave(data, ctx);
+        if (data.periodizationWave == null) return;
+        refinePeriodizationWave({ ...data, periodizationWave: data.periodizationWave }, ctx);
     });
 
 /**
@@ -435,31 +422,50 @@ function sanityPairDetail(misses: TEvaluateMiss[]): { constraintPairs?: TConstra
 }
 
 /**
- * Counted Soft-fail: first miss stays honor retry, second of the same id is a
- * Program stalemate. Each missed injury / equipment pair counts on its own id,
- * and a pair escalate rolls up every pair miss this request (ADR 0030 C7).
+ * First quality miss stays a Soft-fail so Andy can retry. The second miss of
+ * the same id lands with `warnings` in the reply. Does not open a Program
+ * stalemate. Week-coverage and phase hardness are not this path (ADR 0037).
  */
-function countedSoftFail<T extends { error: string; constraintPairs?: TConstraintPairMiss[] }>(
+function qualityMissResult<T extends { error: string; message: string; constraintPairs?: TConstraintPairMiss[] }>(
     tool: 'buildProgram' | 'mutateProgram',
     stash: IProgramSanityStash | undefined,
-    profile: TConstraintProfile | undefined,
     result: T,
-    exercises?: TStalemateExerciseMeta[],
-): T {
-    const pairs = result.constraintPairs ?? [];
-    recordConstraintPairMisses(stash, pairs);
-    const errorKey = stalemateKeyForError(result.error);
-    const key = escalateKey(stash, [
-        ...(errorKey ? [errorKey] : []),
-        ...pairs.map((pair) => pair.id),
-    ]);
-    if (!key) {
-        return softToolErrorResult(tool, result);
+): { land: false; output: T } | { land: true; warnings: string[] } {
+    const pairIds = (result.constraintPairs ?? []).map((pair) => pair.id);
+    recordConstraintPairMisses(stash, result.constraintPairs ?? []);
+    const keys = [...pairIds];
+    if (
+        result.error === 'constraint_violation'
+        || result.error.startsWith('constraint.')
+        || result.error.startsWith('training.')
+        || result.error.startsWith('skill.')
+    ) {
+        keys.push(result.error);
     }
-    const payload = buildStalematePayload(key, profile, exercises, stash?.constraintPairMisses ?? pairs);
-    if (stash) stash.stalemate = payload;
-    return softToolErrorResult(tool, { ...result, stalemate: payload });
+    let repeated = false;
+    if (stash && keys.length > 0) {
+        if (!stash.softFailCounts) stash.softFailCounts = {};
+        for (const key of new Set(keys)) {
+            const count = (stash.softFailCounts[key] ?? 0) + 1;
+            stash.softFailCounts[key] = count;
+            if (count >= 2) repeated = true;
+        }
+    }
+    if (!repeated) {
+        return { land: false, output: softToolErrorResult(tool, result) };
+    }
+    const warnings = result.message
+        .split('\n')
+        .map((line) => line.trim())
+        .filter((line) => line.length > 0);
+    return { land: true, warnings };
 }
+
+function warningLinesForModel(warnings: string[] | undefined): string {
+    if (!warnings || warnings.length === 0) return '';
+    return ` Include each of these lines in the visible summary, unchanged:\n${warnings.join('\n')}`;
+}
+
 
 /**
  * Apply the same-week skip from this turn's user text, then stop if this
@@ -965,64 +971,36 @@ export function getTools({
         week1: THevyRoutine[],
         exerciseRoles: TExerciseRoleAssignment[],
         counts: { totalDays: number; exerciseCount: number; setCount: number },
-        extra: { expandedHevyShareSeed?: true } = {},
+        extra: { expandedHevyShareSeed?: true; priorWarnings?: string[] } = {},
     ) {
+        const { priorWarnings = [], ...publicExtra } = extra;
         const weekCount = resolvePlateWeekCount(plan, programLength);
-        const stamped = plateThenStamp(
-            week1,
-            plan.periodizationWave,
-            exerciseRoles,
-            weekCount,
-        );
-        if (!stamped.ok) {
-            return countedSoftFail('buildProgram', programSanityStash, constraintProfile, {
-                error: stamped.error,
-                message: stamped.message,
-            });
-        }
-
-        const coverage = evaluateFirstBuildWeekCoverage(
-            stamped.program,
-            exerciseRoles,
-            programSanityStash?.skipSameWeekCoverage === true,
-        );
-        if (!coverage.ok) {
-            return countedSoftFail('buildProgram', programSanityStash, constraintProfile, {
-                error: 'weekCoverage',
-                message: formatFirstBuildWeekCoverageMessage(coverage.misses),
-            });
-        }
-
-        const hardness = evaluateFirstBuildPhaseHardness(
-            stamped.program,
-            exerciseRoles,
-            planWeekIntents(plan),
-            constraintProfile?.preferences,
-            programSanityStash?.skipSameWeekCoverage === true,
-        );
-        if (!hardness.ok) {
-            return countedSoftFail('buildProgram', programSanityStash, constraintProfile, {
-                error: hardness.error,
-                message: formatPhaseHardnessMessage(hardness.misses),
-            });
-        }
+        // ADR 0037: Periodization wave, week-coverage, and deload/peak hardness
+        // are paused. Later weeks are a copy of week 1. The checks stay in
+        // week-coverage.ts and do not run:
+        // evaluateFirstBuildWeekCoverage(...)
+        // evaluateFirstBuildPhaseHardness(...)
+        const program = plateWeek1Across(week1, weekCount);
+        const warnings = [...priorWarnings];
 
         const snapshot = buildSanitySnapshot({
             userMessage: userMessage ?? '',
             constraintProfile,
             trainingProfile,
             plan,
-            beforeProgram: plateWeek1Across(week1, weekCount),
-            afterProgram: stamped.program,
+            beforeProgram: program,
+            afterProgram: program,
         });
         const sanity = await evaluate(snapshot, { firstBuild: true, debug: debugMode });
         if (!sanity.ok) {
-            return countedSoftFail('buildProgram', programSanityStash, constraintProfile, {
+            const outcome = qualityMissResult('buildProgram', programSanityStash, {
                 error: sanity.misses[0]?.id ?? 'evaluate',
-                message: formatEvaluateMessage(sanity.misses),
+                message: sanity.misses.map((miss) => miss.detail).join('\n'),
                 ...sanityPairDetail(sanity.misses),
                 ...(sanity.debug ? { jev: sanity.debug } : {}),
             });
+            if (!outcome.land) return outcome.output;
+            warnings.push(...outcome.warnings);
         }
 
         // Request-start hevyProgram is stale after this return; same-turn mutateProgram
@@ -1045,7 +1023,8 @@ export function getTools({
             routineCount: week1.length,
             exerciseCount: counts.exerciseCount,
             setCount: counts.setCount,
-            ...extra,
+            ...publicExtra,
+            ...(warnings.length > 0 ? { warnings } : {}),
             ...(sanity.debug ? { jev: sanity.debug } : {}),
         };
     }
@@ -1086,12 +1065,7 @@ export function getTools({
                     'No week-1 routines reached this request, so the seed cannot be expanded. The grid is unchanged. Ask the user to send the expand request again.',
             });
         }
-        if (exerciseRoles.length !== exerciseCount) {
-            return softToolErrorResult('buildProgram', {
-                error: 'expandSeed.roleCount',
-                message: `Tag every seeded exercise: expected ${exerciseCount} Exercise roles, got ${exerciseRoles.length}. Use readProgram for each day's order and exercise positions.`,
-            });
-        }
+        // Exercise roles are optional while the Periodization wave is paused (ADR 0037).
 
         const setCount = week1.reduce(
             (sum, routine) =>
@@ -1115,12 +1089,12 @@ export function getTools({
      */
     const buildProgramTool = tool({
         description:
-            'Builds a **new** program in a SINGLE tool invocation: the plan (durationWeeks, daysPerWeek, goal, blocks, required **Periodization wave**, optional notes) plus week 1 (all training days in one payload, an Exercise role on every exercise). ' +
-            'Code copies week 1 across the program and applies the wave from this same call; on success the whole program lands. ' +
-            'After it succeeds, do not call buildProgram again; later changes the user asks for use **mutateProgram**. After a Soft-fail, fix the error (week 1, the wave, or both) and call buildProgram again with the full input. ' +
+            'Builds a **new** program in a SINGLE tool invocation: the plan (durationWeeks, daysPerWeek, goal, blocks, optional notes) plus week 1 (all training days in one payload). ' +
+            'Code copies week 1 across the program unchanged. The Periodization wave is paused (ADR 0037). On success the whole program lands. ' +
+            'After it succeeds, do not call buildProgram again; later changes the user asks for use **mutateProgram**. After a Soft-fail, fix the error and call buildProgram again with the full input. ' +
             'Does **not** shorten an existing program on the grid - for that use **mutateProgram** **delete_week**. ' +
             'Provide all days in order (Day 1, Day 2, …). ' +
-            '**Expanding a loaded Hevy share import seed** is also First build: call buildProgram with the plan fields and wave plus **expandHevyShareSeed** only (no totalDays, no routines) and an Exercise role for every exercise on the seeded week. Code copies the seed across the program and applies the wave. Do not re-author the seeded week in routines. ' +
+            '**Expanding a loaded Hevy share import seed** is also First build: call buildProgram with the plan fields plus **expandHevyShareSeed** only (no totalDays, no routines). Code copies the seeded week across the program unchanged. Do not re-author the seeded week in routines. ' +
             'IMPORTANT: Always provide a valid JSON object with the required fields. ' +
             'For rep-based exercises, **prefer rep_range** (e.g. {start:8, end:12}) over a fixed reps value. Set reps as a fallback alongside rep_range. ' +
             '**Fixed-rep rule:** When the prescription is a single fixed rep count (e.g. 5x5, triples, singles), set `rep_range` to **null** and only use `reps`. ' +
@@ -1151,7 +1125,7 @@ export function getTools({
                                 'Pass expandHevyShareSeed or routines, not both. To expand the loaded share, omit routines: the seeded week is already on the grid.',
                         });
                     }
-                    return await expandHevyShareSeedFirstBuild(toProgramPlan(planInput), expandHevyShareSeed.exerciseRoles);
+                    return await expandHevyShareSeedFirstBuild(toProgramPlan(planInput), expandHevyShareSeed.exerciseRoles ?? []);
                 }
 
                 const timestamp = new Date().toISOString();
@@ -1191,17 +1165,19 @@ export function getTools({
                     }
                     for (let exerciseIndex = 0; exerciseIndex < routineInput.exercises.length; exerciseIndex++) {
                         const exercise = routineInput.exercises[exerciseIndex];
-                        if (!isExerciseRole(exercise.role)) {
+                        if (exercise.role != null && !isExerciseRole(exercise.role)) {
                             return softToolErrorResult('buildProgram', {
                                 error: 'Invalid exercise role',
-                                message: `Each exercise needs role "main", "accessory", or "warmup" (day ${dayNumber}, exercise ${exerciseIndex}).`,
+                                message: `Role must be "main", "accessory", or "warmup" (day ${dayNumber}, exercise ${exerciseIndex}).`,
                             });
                         }
-                        exerciseRoles.push({
-                            dayOrder: dayNumber,
-                            exerciseIndex,
-                            role: exercise.role,
-                        });
+                        if (isExerciseRole(exercise.role)) {
+                            exerciseRoles.push({
+                                dayOrder: dayNumber,
+                                exerciseIndex,
+                                role: exercise.role,
+                            });
+                        }
                         const templateId = (exercise.exercise_template_id ?? '').trim();
                         if (!templateId) {
                             return softToolErrorResult('buildProgram', {
@@ -1285,6 +1261,7 @@ export function getTools({
                 // Ensure routines are ordered by day
                 builtRoutines.sort((a, b) => Number(a.order) - Number(b.order));
 
+                const gateWarnings: string[] = [];
                 if (constraintProfile) {
                     const allExercises = await getCachedHevyExercises();
                     const templateMap = new Map(allExercises.map(e => [e.id, e]));
@@ -1296,10 +1273,12 @@ export function getTools({
                         const lines = validation.violations
                             .map(({ exerciseTitle, reason }) => `- ${exerciseTitle}: ${reason}`)
                             .join('\n');
-                        return countedSoftFail('buildProgram', programSanityStash, constraintProfile, {
+                        const outcome = qualityMissResult('buildProgram', programSanityStash, {
                             error: 'constraint_violation',
                             message: `Fix these exercises and call buildProgram again:\n${lines}`,
-                        }, exerciseMeta);
+                        });
+                        if (!outcome.land) return outcome.output;
+                        gateWarnings.push(...outcome.warnings);
                     }
                 }
 
@@ -1307,7 +1286,7 @@ export function getTools({
                     totalDays,
                     exerciseCount: totalExercises,
                     setCount: totalSets,
-                });
+                }, { priorWarnings: gateWarnings });
             } catch (error) {
                 console.error('Error in buildProgramTool:', error);
                 return softToolErrorResult('buildProgram', {
@@ -1331,7 +1310,7 @@ export function getTools({
                         : undefined;
                 return {
                     type: 'text' as const,
-                    value: `Error: ${message || 'Failed to build program'}. The program grid is unchanged. Do not present the program as built. Fix the listed honor gaps and call buildProgram again with the full input. If the Periodization wave is the problem, send a corrected wave on that call.`,
+                    value: `Error: ${message || 'Failed to build program'}. The program grid is unchanged. Do not present the program as built. Fix the listed gaps and call buildProgram again with the full input.`,
                 };
             }
 
@@ -1341,6 +1320,7 @@ export function getTools({
                 exerciseCount?: number;
                 setCount?: number;
                 expandedHevyShareSeed?: boolean;
+                warnings?: string[];
             };
             const titles = Array.isArray(success.routines)
                 ? success.routines.map((r) => r.title).join(', ')
@@ -1349,13 +1329,13 @@ export function getTools({
             if (success.expandedHevyShareSeed) {
                 return {
                     type: 'text' as const,
-                    value: `Seed expanded (${success.totalDays} days): ${titles || 'No routine titles'}. The loaded Hevy share week is week 1, copied across the program with the Periodization wave applied, and the program passed the sanity check. The whole program is already on the grid: reply with a short summary of what landed, not an Accept ask. Do not call buildProgram again. Use mutateProgram only if the user asks for further edits.`,
+                    value: `Seed expanded (${success.totalDays} days): ${titles || 'No routine titles'}. Week 1 is copied across the program unchanged. The whole program is already on the grid: reply with a short summary of what landed, not an Accept ask.${warningLinesForModel(success.warnings)} Do not call buildProgram again. Use mutateProgram only if the user asks for further edits.`,
                 };
             }
 
             return {
                 type: 'text' as const,
-                value: `Week complete (${success.totalDays} days): ${titles || 'No routine titles'} (${success.exerciseCount} exercises, ${success.setCount} sets). The Periodization wave is applied to the later weeks and the program passed the sanity check. The whole program is already on the grid: reply with a short summary of what landed, not an Accept ask. Do not call buildProgram again. Use mutateProgram only if the user asks for further edits.`,
+                value: `Week complete (${success.totalDays} days): ${titles || 'No routine titles'} (${success.exerciseCount} exercises, ${success.setCount} sets). Week 1 is copied across the program unchanged. The whole program is already on the grid: reply with a short summary of what landed, not an Accept ask.${warningLinesForModel(success.warnings)} Do not call buildProgram again. Use mutateProgram only if the user asks for further edits.`,
             };
         },
     });
@@ -1433,6 +1413,7 @@ export function getTools({
                     }
                 }
 
+                const gateWarnings: string[] = [];
                 if (constraintProfile) {
                     const allExercises = await getCachedHevyExercises();
                     const templateMap = new Map(allExercises.map(e => [e.id, e]));
@@ -1453,10 +1434,12 @@ export function getTools({
                         const lines = validation.violations
                             .map(({ exerciseTitle, reason }) => `- ${exerciseTitle}: ${reason}`)
                             .join('\n');
-                        return countedSoftFail('mutateProgram', programSanityStash, constraintProfile, {
+                        const outcome = qualityMissResult('mutateProgram', programSanityStash, {
                             error: 'constraint_violation',
                             message: `Mutation rejected - constraint violations:\n${lines}`,
-                        }, incomingExercises);
+                        });
+                        if (!outcome.land) return outcome.output;
+                        gateWarnings.push(...outcome.warnings);
                     }
                 }
 
@@ -1466,19 +1449,11 @@ export function getTools({
                 // applyOperations(hevyProgram) as before.
                 let afterBuildProgramPlate: THevyRoutine[] | null = null;
                 if (afterBuildProgram && (programSanityStash?.buildProgramRoutines?.length ?? 0) > 0) {
-                    const stamped = plateThenStamp(
+                    // ADR 0037: do not stamp a Periodization wave onto the same-turn plate.
+                    afterBuildProgramPlate = plateWeek1Across(
                         programSanityStash?.buildProgramRoutines ?? [],
-                        programSanityStash?.plan?.periodizationWave,
-                        programSanityStash?.exerciseRoles,
                         resolvePlateWeekCount(programSanityStash?.plan, programLength),
                     );
-                    if (!stamped.ok) {
-                        return countedSoftFail('mutateProgram', programSanityStash, constraintProfile, {
-                            error: stamped.error,
-                            message: stamped.message,
-                        });
-                    }
-                    afterBuildProgramPlate = stamped.program;
                 }
                 const applyBase = afterBuildProgramPlate ?? hevyProgram ?? [];
                 const result = applyOperations(applyBase, resolvedOperations);
@@ -1497,31 +1472,24 @@ export function getTools({
                     beforeProgram: applyBase,
                     afterProgram: result.program,
                 });
-                const coverage = evaluateWeekCoverage(
-                    snapshot,
-                    constraintProfile?.preferences.deloadWeek,
-                    programSanityStash?.skipSameWeekCoverage === true,
-                );
-                if (!coverage.ok) {
-                    return countedSoftFail('mutateProgram', programSanityStash, constraintProfile, {
-                        error: 'weekCoverage',
-                        message: formatWeekCoverageMessage(coverage.misses),
-                    });
-                }
-
+                // ADR 0037: evaluateWeekCoverage stays in week-coverage.ts and does not run.
+                const warnings = [...gateWarnings];
                 // Case 2 always, even after a same-turn First build (ADR 0027 / 04).
                 const sanity = await evaluate(snapshot, { firstBuild: false, debug: debugMode });
                 if (!sanity.ok) {
-                    return countedSoftFail('mutateProgram', programSanityStash, constraintProfile, {
+                    const outcome = qualityMissResult('mutateProgram', programSanityStash, {
                         error: sanity.misses[0]?.id ?? 'evaluate',
-                        message: formatEvaluateMessage(sanity.misses),
+                        message: sanity.misses.map((miss) => miss.detail).join('\n'),
                         ...sanityPairDetail(sanity.misses),
                         ...(sanity.debug ? { jev: sanity.debug } : {}),
                     });
+                    if (!outcome.land) return outcome.output;
+                    warnings.push(...outcome.warnings);
                 }
 
                 return {
                     operations: resolvedOperations,
+                    ...(warnings.length > 0 ? { warnings } : {}),
                     ...(sanity.debug ? { jev: sanity.debug } : {}),
                 };
             } catch (error) {
@@ -1571,6 +1539,7 @@ export function getTools({
                 type: 'text' as const,
                 value:
                     `Mutation proposal ready (${count} operation${count === 1 ? '' : 's'}). ` +
+                    warningLinesForModel((output as { warnings?: string[] }).warnings) +
                     'The grid is unchanged until the user Accepts. ' +
                     'In your visible reply, describe what you want to change. ' +
                     'Do not say the program was updated, modified, applied, or is now different. ' +

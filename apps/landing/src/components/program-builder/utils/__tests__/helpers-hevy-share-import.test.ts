@@ -277,12 +277,11 @@ describe("Hevy share import expand commit", () => {
 
         const mainSets = (week: number) =>
             committed.find((r) => r.folder_id === week && r.order === "1")?.exercises[0].sets ?? [];
-        // Not a plated clone: later-week mains carry week1 + delta.
+        // Later weeks are an unchanged copy of week 1 (ADR 0037).
         expect(mainSets(0).map((set) => set.rpe)).toEqual([7]);
-        expect(mainSets(1).map((set) => set.rpe)).toEqual([8]);
-        expect(mainSets(2).map((set) => set.rpe)).toEqual([9, 9]);
-        // Lifted loads from the share stay as they were; the stamp never invents kg.
-        expect(mainSets(2).map((set) => set.weight_kg)).toEqual([60, 60]);
+        expect(mainSets(1).map((set) => set.rpe)).toEqual([7]);
+        expect(mainSets(2).map((set) => set.rpe)).toEqual([7]);
+        expect(mainSets(2).map((set) => set.weight_kg)).toEqual([60]);
     });
 
     it("leaves the already-applied seed alone after the expand lands", () => {

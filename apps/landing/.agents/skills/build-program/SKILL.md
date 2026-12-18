@@ -43,7 +43,7 @@ If there is something to persist on the first unlock turn after questionnaire su
 Persist non-empty questionnaire fields from the Active Constraint Profile or request context that are not yet written to Agentic memory.
 Map health to `addInjuries` only when it is an **Injuries & health issues** entry (pain, injury, surgery, movement limit).
 Before you add an injury, read the saved **Injuries & health issues** in the Active Constraint Profile. Do not add an entry that sounds very similar to one already there (for example "Knee pain" next to "knee pain when squatting", or "Bad lower back" next to "Lower back pain"). Keep the saved one.
-Periodization, deload / peak / unload / taper week plans, and mesocycle notes go on the **Periodization wave** or `preferences` (`deloadWeek` / `peakWeek`), never `addInjuries`.
+Periodization, deload / peak / unload / taper week plans, and mesocycle notes go on `preferences` (`deloadWeek` / `peakWeek`), never `addInjuries`. The Periodization wave is paused (ADR 0037).
 Map exclude equipment to `addExcludedEquipment`.
 Map exclude areas to `addExcludedAreas`.
 Map split, variability, progression, deload, peak, and warmup to `preferences` (catalog id to set).
@@ -70,22 +70,14 @@ If every Training profile field is empty, do not call `updateTrainingProfile`.
 
 ### buildProgram once
 
-After **getExerciseList**, call **buildProgram** once with the plan (`durationWeeks`, `daysPerWeek`, `goal`, `blocks`, required `periodizationWave`, optional `notes`) and week 1 only, with an **Exercise role** on every exercise row.
-Code copies week 1 across the program length and applies the **Periodization wave** from that same call.
-The whole program lands in that one step. **Periodization** is the wave, not a follow-up edit.
+After **getExerciseList**, call **buildProgram** once with the plan (`durationWeeks`, `daysPerWeek`, `goal`, `blocks`, optional `notes`) and week 1 only.
+Do not send `periodizationWave`. It is paused (ADR 0037). Code copies week 1 across the program unchanged.
+The whole program lands in that one step. Later weeks match week 1. **Periodization** is not a follow-up edit.
 
 - **Success:** the program is on the grid. Do not call **buildProgram** again. Changes the user asks for later go through **mutateProgram**.
-- **Soft-fail:** the grid is unchanged. Fix what the error names, then call **buildProgram** again with the full input. If the wave caused it, send a corrected wave on that call.
-- **Program stalemate** (the same miss twice): stop calling tools. Write a short visible reply. The card on screen is the user's move. For a lift that conflicts with an injury or excluded equipment, the card names the lift and the saved limit, and offers to remove that limit or replace that lift.
-
-### After a Program stalemate
-
-The card sends one of these as the user's next message:
-
-- **`Replace this lift: swap <title> for a lift that works with my injury|excluded equipment "<limit>".`** Keep the limit. Call **getExerciseList** if you need the catalog again, pick a lift that works with that limit, put it where the named lift was, and call **buildProgram** again with the full input. Do not remove the limit. Do not treat the message as a **User-stated exception**.
-- **`I no longer have this constraint: <limit>`** This is a **User-stated change**. Call **updateConstraintProfile** with `removeInjuries` or `removeExcludedEquipment` for that value, then call **buildProgram** again with the full input.
+- **Soft-fail (first miss):** the grid is unchanged. Fix what the error names, then call **buildProgram** again with the full input.
+- **Second miss of the same quality check:** the program still lands. The tool result includes warning lines. Put each warning line in the visible summary, unchanged. Do not stop. There is no Program stalemate card for that miss.
 - **`I no longer have a split preference`** (or clear variability / progression / deload / peak / warmup): **User-stated change**. Call **updateConstraintProfile** with `preferences: { splitType: null }` (or the matching key). Do not set Full Body / `fb` as a wipe.
-- **`Fix it.`** Fix what the card named, then call **buildProgram** again with the full input.
 
 ## Checklist
 
@@ -102,12 +94,12 @@ A fresh user message must unlock an open gate.
 - [ ] If questions opened, do **not** call **getExerciseList**, **buildProgram**, or **mutateProgram** yet. If the questionnaire is done, the gate was not needed, or the user clearly continues (for example, "Build my program"), continue with the steps below.
 - [ ] **Persist Constraint Profile:** If there are non-empty fields to persist on the unlock turn, call **`updateConstraintProfile` once**. Keep this on the same turn as plan, list, and build. Do not block those tools. If every field is empty, skip the call.
 - [ ] **Persist Training Profile:** If Questionnaire advanced or Training profile fields are non-empty on the unlock turn, call **`updateTrainingProfile` once**. Keep this on the same turn. Do not block plan, list, or build. If every field is empty, skip the call.
-- [ ] **Plan:** decide duration, blocks, and the **Periodization wave** (see **Periodization wave** below). They go on the **buildProgram** call. Use questionnaire answers and program builder context (days per week, weeks). If powerlifting, bodybuilding, hyrox, crossfit, or weight-loss resources are loaded, use them.
+- [ ] **Plan:** decide duration and blocks. Do not send a **Periodization wave** (paused, ADR 0037). Use questionnaire answers and program builder context (days per week, weeks). If powerlifting, bodybuilding, hyrox, crossfit, or weight-loss resources are loaded, use them.
 - [ ] Call **getExerciseList** with the user requirements. If program builder context has days per week or program length, obey that context.
 - [ ] Select exercises from the returned list (`id: title`). Use only IDs that appear in the list.
-- [ ] Call **buildProgram** once for week 1 only. Set `routines.length` to totalDays. Set `dayNumber` from 1 to N in order. Put a `role` on every exercise. Send the plan fields and `periodizationWave` on the same call, aligned with the week.
+- [ ] Call **buildProgram** once for week 1 only. Set `routines.length` to totalDays. Set `dayNumber` from 1 to N in order. Send the plan fields on the same call. Do not send `periodizationWave`.
 - [ ] Empty training days are rejected.
-- [ ] **Soft-fail:** follow **buildProgram once** above (fix week 1, the wave, or both, then a full **buildProgram** again).
+- [ ] **Soft-fail:** follow **buildProgram once** above (fix week 1, then a full **buildProgram** again). A second miss of the same check still lands; include its warning lines in the summary.
 - [ ] **Exercise variability `lots`:** see **Exercise variability** below for the **Block boundary** swaps.
 - [ ] After success: write a short summary (max 5 bullets) of the program that is now on the grid. It already landed, so this is not a **Mutation proposal** and there is nothing to Accept.
 
@@ -159,17 +151,14 @@ Offer it and wait for a yes.
 
 Expanding a loaded share is **First build**, not an edit.
 The seeded week is week 1.
-Code copies it across the program and applies your **Periodization wave**, same as a new build.
+Code copies it across the program unchanged, same as a new build.
 
 1. Call **readProgram** for each seeded day's `order` and exercise positions.
-2. Call **buildProgram** with the plan fields (length, blocks, and a **Periodization wave**) plus **expandHevyShareSeed** only: one **Exercise role** per seeded exercise, every day. Leave out `totalDays` and `routines`.
+2. Call **buildProgram** with the plan fields (length and blocks) plus **expandHevyShareSeed** only. Leave out `totalDays`, `routines`, and `periodizationWave`.
 
 Do not re-author the seeded week in `routines`.
 Do not periodize it with **mutateProgram**.
-The same sanity check and **Program stalemate** apply as on any **First build**.
-
-Shared sets often have no RPE.
-`rpeDelta` cannot move a set that has none, so lean on `setCountDelta` (and `mainRepRange` at a **Block boundary**) for those weeks.
+The same sanity check applies as on any **First build**. A second miss lands with warning lines.
 
 ## Warmup exercises vs warmup sets
 
@@ -180,11 +169,11 @@ A **warmup set** is a lighter set on a working lift; use set type `"warmup"` onl
 
 - On bodybuilding or hypertrophy programs, put a **numeric target `rpe`** on **every working set** row in **buildProgram**. For warmup exercises and intentional easy work, use **~3-5 RPE**. Numeric RPE makes prescriptions auditable and powers program **stimulus** checks in the scorecard.
 - Do **not** imply that “more sets always equals more growth” without effort context. When it fits, tie weekly set choices in **`reason`** text to **hard-set quality** and to the user’s phase. Examples: primary compounds ~1-2 RIR / ~7-8.5 RPE. Isolations can be somewhat harder.
-- **Deload or easy weeks:** Reduce stimulus on the **Periodization wave** with **fewer working sets**, **lower target RPE**, or both. Name the block for what it is (for example "Deload", intent "reduce fatigue") so the lower stimulus reads as **intentional**. See `.agents/skills/build-program/resources/stimulus-and-volume.md` for the shared vocabulary.
+- **Deload or easy weeks:** Block names stay as labels. They do not change loads. Week 1 is copied unchanged until ADR 0037. See `.agents/skills/build-program/resources/stimulus-and-volume.md` for the shared vocabulary.
 
 ## Periodization wave
 
-The `periodizationWave` on **buildProgram** is how later weeks differ from week 1. It is required. Code applies it on that same call. See the **buildProgram** schema for field details.
+Paused until ADR 0037. Do not send `periodizationWave`. Code copies week 1 across the program unchanged, including a Hevy share expand. The notes below are the old stamp and are not applied.
 
 - One row per week, `1..durationWeeks`. Week 1 is the baseline: `main` deltas both `0`, no `accessory`, no `mainRepRange`.
 - `main`: `rpeDelta` and `setCountDelta` from week 1, applied to every `main` row. Every week after week 1 needs a non-zero main delta (or a `mainRepRange` on a **Block boundary**). The schema rejects a later week with both main deltas `0` and no `mainRepRange`.
@@ -268,7 +257,7 @@ Set type must be one of "normal", "warmup", "dropset", "failure".
 Optional fields (`rest_seconds`, `supersets_id`, `weight_kg`) have defaults in the tool schema.
 **Warmup exercises** at the start of the day still use **`"normal"`** set types at low RPE (see **Warmup exercises vs warmup sets** above).
 If the schema calls for lighter sets *within* a working exercise, reserve set `type` `"warmup"` for those sets.
-Every exercise needs a `role`: `main` for the lifts the wave progresses, `accessory` for the rest, `warmup` for warmup rows.
+`role` is optional. Do not send it while the Periodization wave is paused (ADR 0037).
 
 For each exercise **`reason`**, write 2-4 sentences of natural prose.
 Cover what the movement does, where it sits in the split, its position in the session, and how it fits this person’s plan or questionnaire answers.
@@ -288,14 +277,6 @@ Do not use the example values to influence the real **buildProgram** tool respon
     { "name": "Accumulation", "weeks": [1, 2, 3], "intent": "Build volume" },
     { "name": "Deload", "weeks": [4], "intent": "Reduce fatigue" }
   ],
-  "periodizationWave": {
-    "weeks": [
-      { "week": 1, "main": { "rpeDelta": 0, "setCountDelta": 0 } },
-      { "week": 2, "main": { "rpeDelta": 1, "setCountDelta": 0 } },
-      { "week": 3, "main": { "rpeDelta": 1, "setCountDelta": 1 } },
-      { "week": 4, "main": { "rpeDelta": -2, "setCountDelta": -1 }, "accessory": { "rpeDelta": -2, "setCountDelta": -1 } }
-    ]
-  },
   "totalDays": 3,
   "routines": [
     {
