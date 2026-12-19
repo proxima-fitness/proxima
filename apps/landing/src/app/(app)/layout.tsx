@@ -5,7 +5,7 @@
  *
  * Root layout for the main app segment. Wraps all (app) routes with fonts,
  * theme, providers (user, Hevy, sidebar, etc.), and main content area.
- * A session, and /auth/*, use the Sidebar. Everyone else gets the top nav.
+ * A session, /auth/*, /build-program, and /programs use the Sidebar. Everyone else gets the top nav.
  * Sits at src/app/(app)/layout.tsx; wraps every page under (app).
  *
  * Depends on: global.css, QueryProvider, theme/sidebar/context providers, UserConsentsShell, Analytics, Toaster, MobileSidebarHeader, AppSidebar.

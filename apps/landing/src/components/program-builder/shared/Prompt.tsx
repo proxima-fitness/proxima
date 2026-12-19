@@ -76,7 +76,7 @@ export const Prompt: React.FC<IProps> = ({ userData }) => {
                             <RotatingHeroTagline />
                             <div className="px-12 text-center text-base font-normal leading-tight text-muted-foreground sm:text-lg max-sm:px-2 xl:text-xl">
                                 <span className="block">Pick nSuns, GZCLP, 5/3/1 or write your own rules, with the Proxima Rules Engine.</span>
-                                <span className="block">Log in Hevy. Proxima uses your rules to apply progression.</span>
+                                <span className="block">Track in Hevy. Use your rules to automate progression.</span>
                             </div>
                         </motion.div>
                         <motion.div

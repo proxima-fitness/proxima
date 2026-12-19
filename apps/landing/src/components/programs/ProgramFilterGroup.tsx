@@ -5,7 +5,7 @@
 /*
  * @module ProgramFilterGroup
  * @description Reusable filter section for the program search UI: comboboxes or multi-select chip toggles.
- * @dependsOn ComboBox, ToggleGroup, higher-level program filter state from the parent search component.
+ * @dependsOn ComboBox, ToggleGroup, programSpecializationLabel, higher-level program filter state from the parent search component.
  * @usedBy `ProgramSearch` to present grouped filters for program length, workout duration, equipment, specialization, and difficulty.
  */
 
@@ -26,6 +26,7 @@
  */
 import { ComboBox } from "../generic/ComboBox";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { programSpecializationLabel } from "@/assets/constants/program-specializations";
 import { cn } from "@/lib/utils";
 
 interface IProps {
@@ -105,22 +106,25 @@ export const ProgramFilterGroup: React.FC<IProps> = (props) => {
                         headingAlign === "center" ? "justify-center" : "justify-start",
                     ) }
                 >
-                    { filter.values.map((opt) => (
-                        <ToggleGroupItem
-                            key={ opt }
-                            value={ opt }
-                            aria-label={ opt }
-                            className={ cn(
-                                "h-auto min-h-9 rounded-full border-0 px-3 py-1.5 text-sm font-medium text-foreground shadow-none transition-colors",
-                                "data-[state=off]:bg-muted/40 data-[state=off]:ring-1 data-[state=off]:ring-black/[0.05] data-[state=off]:hover:bg-muted/60",
-                                "data-[state=off]:dark:bg-muted/25 data-[state=off]:dark:ring-white/10 data-[state=off]:dark:hover:bg-muted/40",
-                                "data-[state=on]:bg-lightSecondary data-[state=on]:text-white data-[state=on]:ring-0",
-                                "data-[state=on]:hover:bg-lightSecondary/90 data-[state=on]:hover:text-white",
-                            ) }
-                        >
-                            { opt }
-                        </ToggleGroupItem>
-                    )) }
+                    { filter.values.map((opt) => {
+                        const label = filter.type === "specialization" ? programSpecializationLabel(opt) : opt;
+                        return (
+                            <ToggleGroupItem
+                                key={ opt }
+                                value={ opt }
+                                aria-label={ label }
+                                className={ cn(
+                                    "h-auto min-h-9 rounded-full border-0 px-3 py-1.5 text-sm font-medium text-foreground shadow-none transition-colors",
+                                    "data-[state=off]:bg-muted/40 data-[state=off]:ring-1 data-[state=off]:ring-black/[0.05] data-[state=off]:hover:bg-muted/60",
+                                    "data-[state=off]:dark:bg-muted/25 data-[state=off]:dark:ring-white/10 data-[state=off]:dark:hover:bg-muted/40",
+                                    "data-[state=on]:bg-lightSecondary data-[state=on]:text-white data-[state=on]:ring-0",
+                                    "data-[state=on]:hover:bg-lightSecondary/90 data-[state=on]:hover:text-white",
+                                ) }
+                            >
+                                { label }
+                            </ToggleGroupItem>
+                        );
+                    }) }
                 </ToggleGroup>
             ) : (
                 <div className={ cn("mt-3 w-full", headingAlign === "center" && "flex justify-center") }>

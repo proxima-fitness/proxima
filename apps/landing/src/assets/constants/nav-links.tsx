@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { people03, people02, people04, people05, people06, star } from "public";
+import { PROGRAM_SPECIALIZATIONS } from "./program-specializations";
 
 /** Program search: length + duration row under search (comboboxes). */
 export const programSearchComboRow: TFilterGroupOption[] = [
@@ -24,7 +25,7 @@ export const programSearchChipRow: TFilterGroupOption[] = [
         component: "badge",
         type: "specialization",
         title: "Specialization",
-        values: ["Bodybuilding", "Powerbuilding", "Powerlifting", "Athletics", "Bodyweight Training", "Olympic Weightlifting", "Calisthenics"],
+        values: [...PROGRAM_SPECIALIZATIONS],
     },
     {
         component: "badge",

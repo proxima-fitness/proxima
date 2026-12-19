@@ -4,7 +4,7 @@
 
 /**
  * Top nav on public pages, including a session on the landing page.
- * /auth/*, /build-program, and the rest of a session keep the Sidebar.
+ * /auth/*, /build-program, /programs, and the rest of a session keep the Sidebar.
  */
 import { Suspense } from "react";
 import { usePathname } from "next/navigation";
@@ -19,7 +19,8 @@ export function AppChrome({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const landing = pathname === "/";
     const builder = pathname === "/build-program" || pathname?.startsWith("/build-program/");
-    const topNav = !builder && !pathname?.startsWith("/auth") && (!user || landing);
+    const programs = pathname === "/programs" || pathname?.startsWith("/programs/");
+    const topNav = !builder && !programs && !pathname?.startsWith("/auth") && (!user || landing);
 
     return (
         <>
