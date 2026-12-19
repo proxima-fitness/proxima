@@ -46,8 +46,20 @@ const LIST_LABELS = [
     HOME_PROGRAM_CAROUSEL_YOUR_OWN,
 ];
 
-const SLIDE_CHROME =
-    "[&_.slick-slide]:px-2 [&_.slick-slide:not(.slick-center)]:opacity-40 [&_.slick-slide:not(.slick-center)]:scale-90 [&_.slick-slide]:transition-[opacity,transform]";
+const SLIDE_CHROME = [
+    "[&_.slick-track]:!flex [&_.slick-track]:before:!hidden [&_.slick-track]:after:!hidden",
+    "[&_.slick-slide]:relative [&_.slick-slide]:z-0 [&_.slick-slide]:overflow-visible",
+    "[&_.slick-slide]:!float-none [&_.slick-slide]:!h-auto",
+    "[&_.slick-slide>div]:h-full [&_.slick-slide>div>div]:h-full",
+    "[&_.slick-slide>div]:origin-center [&_.slick-slide>div]:-mx-8 [&_.slick-slide>div]:scale-90",
+    "[&_.slick-slide>div]:transition-transform [&_.slick-slide>div]:duration-300",
+    "[&_.slick-slide_article]:!bg-card",
+    "[&_.slick-slide.slick-center]:z-20 [&_.slick-slide.slick-center>div]:scale-100",
+    "[&_.slick-slide:not(.slick-center)]:opacity-70",
+    "max-md:[&_.slick-slide:not(.slick-center)]:opacity-40",
+].join(" ");
+
+const DESKTOP_SLIDES_TO_SHOW = 3;
 
 /**
  * Named slick arrow. Forwards the class, style, and click handler slick injects.
@@ -65,7 +77,7 @@ function HomeProgramCarouselArrow({
     return (
         <button
             type="button"
-            className={ `${className ?? ""} z-10 !flex !h-10 !w-10 items-center justify-center rounded-full border border-border bg-background !text-foreground shadow-sm before:!hidden hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring` }
+            className={ `${className ?? ""} z-30 !flex !h-10 !w-10 items-center justify-center rounded-full border border-border bg-background !text-foreground shadow-sm before:!hidden hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring` }
             style={ style }
             onClick={ onClick }
             aria-label={ label }
@@ -89,28 +101,45 @@ export const HomeProgramCarousel: React.FC<IHomeProgramCarouselProps> = ({ cards
         <div className="w-full">
             <div className={ `relative px-8 md:px-12 ${SLIDE_CHROME}` }>
                 <Slider
-                    key={ isMobile ? "mobile" : "desktop" }
                     ref={ sliderRef }
                     arrows
                     autoplay={ false }
-                    centerMode
-                    centerPadding={ isMobile ? "28px" : "80px" }
                     infinite
                     initialSlide={ 0 }
-                    slidesToShow={ 1 }
+                    centerMode
+                    centerPadding="72px"
+                    slidesToShow={ DESKTOP_SLIDES_TO_SHOW }
                     slidesToScroll={ 1 }
                     speed={ 400 }
                     swipe
                     afterChange={ setActiveIndex }
                     nextArrow={ <HomeProgramCarouselArrow label="Next" /> }
                     prevArrow={ <HomeProgramCarouselArrow label="Previous" /> }
+                    responsive={ [
+                        {
+                            breakpoint: 1024,
+                            settings: {
+                                centerMode: true,
+                                centerPadding: "32px",
+                                slidesToShow: 3,
+                            },
+                        },
+                        {
+                            breakpoint: 768,
+                            settings: {
+                                centerMode: true,
+                                centerPadding: "28px",
+                                slidesToShow: 1,
+                            },
+                        },
+                    ] }
                 >
                     { cards.map((card) => (
-                        <div key={ card.specialization }>
+                        <div key={ card.specialization } className="h-full">
                             <HomeProgramSpecializationCard { ...card } />
                         </div>
                     )) }
-                    <div key={ HOME_PROGRAM_CAROUSEL_YOUR_OWN }>
+                    <div key={ HOME_PROGRAM_CAROUSEL_YOUR_OWN } className="h-full">
                         <HomeProgramOwnCard />
                     </div>
                 </Slider>

@@ -53,6 +53,11 @@ const LIST_LABELS = [
  * @param matchesMobile - Whether the viewport is below the md breakpoint
  */
 function mockViewport(matchesMobile: boolean): void {
+    Object.defineProperty(window, "innerWidth", {
+        writable: true,
+        configurable: true,
+        value: matchesMobile ? 375 : 1280,
+    });
     Object.defineProperty(window, "matchMedia", {
         writable: true,
         configurable: true,
@@ -98,6 +103,10 @@ describe("HomeProgramCarousel", () => {
             "true",
         );
         expect(screen.getAllByRole("heading", { name: "Bodybuilding" }).length).toBeGreaterThan(0);
+        expect(document.querySelector(".slick-center")?.textContent).toContain("Bodybuilding");
+        expect(screen.getAllByText("Powerbuilding").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Powerlifting").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Athletics").length).toBeGreaterThan(0);
     });
 
     it("jumps to MMA when that list name is clicked", async () => {

@@ -16,6 +16,7 @@ import { PositiveReviewsMosaic } from '@/components/features/PositiveReviewsMosa
 import {
     CredibilityBand,
     EditProgramCtaSection,
+    HomeProgramCarouselSection,
     HowItWorksSection,
     LandingSection,
     YouTubeReviewSection,
@@ -34,6 +35,9 @@ export default async function Page() {
     return (
         <>
             <Prompt userData={user} />
+            <LandingSection variant="white">
+                <HomeProgramCarouselSection />
+            </LandingSection>
             <LandingSection variant="tint">
                 <CredibilityBand />
             </LandingSection>
