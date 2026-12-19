@@ -47,20 +47,19 @@ const LIST_LABELS = [
 ];
 
 const SLIDE_CHROME = [
+    "[&_.slick-list]:!pb-4",
     "[&_.slick-track]:!flex [&_.slick-track]:before:!hidden [&_.slick-track]:after:!hidden",
     "[&_.slick-slide]:relative [&_.slick-slide]:z-0 [&_.slick-slide]:overflow-visible",
     "[&_.slick-slide]:!float-none [&_.slick-slide]:!h-auto",
     "[&_.slick-slide>div]:h-full [&_.slick-slide>div>div]:h-full",
     "[&_.slick-slide>div]:origin-center [&_.slick-slide>div]:-mx-8 [&_.slick-slide>div]:scale-90",
     "[&_.slick-slide>div]:transition-transform [&_.slick-slide>div]:duration-300",
+    "[&_.slick-slide]:transition-[opacity,filter] [&_.slick-slide]:duration-300",
     "[&_.slick-slide_article]:!bg-card",
     "[&_.slick-slide.slick-center]:z-20 [&_.slick-slide.slick-center>div]:scale-100",
     "[&_.slick-center+_.slick-slide]:z-[19] [&_.slick-center+_.slick-slide+_.slick-slide]:z-[18] [&_.slick-center+_.slick-slide+_.slick-slide+_.slick-slide]:z-[17]",
     "[&_.slick-slide:has(+_.slick-center)]:z-[19] [&_.slick-slide:has(+_.slick-slide+_.slick-center)]:z-[18] [&_.slick-slide:has(+_.slick-slide+_.slick-slide+_.slick-center)]:z-[17]",
-    "[&_.slick-slide:not(.slick-center)]:opacity-70",
-    "[&_.slick-center.slick-slide+_.slick-slide]:opacity-100 [&_.slick-slide:not(.slick-center):has(+_.slick-center)]:opacity-100",
-    "max-md:[&_.slick-slide:not(.slick-center)]:opacity-40",
-    "max-md:[&_.slick-center.slick-slide+_.slick-slide]:opacity-100 max-md:[&_.slick-slide:not(.slick-center):has(+_.slick-center)]:opacity-100",
+    "[&_.slick-slide:not(.slick-center)]:opacity-80 [&_.slick-slide:not(.slick-center)]:blur-[2px]",
 ].join(" ");
 
 const DESKTOP_SLIDES_TO_SHOW = 3;
@@ -103,7 +102,7 @@ export const HomeProgramCarousel: React.FC<IHomeProgramCarouselProps> = ({ cards
 
     return (
         <div className="w-full">
-            <div className={ `relative px-3 md:px-12 ${SLIDE_CHROME}` }>
+            <div className={ `relative z-10 px-3 md:px-12 ${SLIDE_CHROME}` }>
                 <Slider
                     ref={ sliderRef }
                     arrows
@@ -151,7 +150,7 @@ export const HomeProgramCarousel: React.FC<IHomeProgramCarouselProps> = ({ cards
             { isMobile ? null : (
                 <nav
                     aria-label="Program specializations"
-                    className="mt-6 flex flex-wrap items-center justify-center gap-2"
+                    className="mt-8 flex flex-wrap items-center justify-center gap-2"
                 >
                     { LIST_LABELS.map((label, index) => {
                         const isActive = index === activeIndex;
