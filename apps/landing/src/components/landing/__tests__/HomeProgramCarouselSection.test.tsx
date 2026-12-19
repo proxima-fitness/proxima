@@ -7,7 +7,7 @@
  */
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HomeProgramCarouselSection } from "../HomeProgramCarouselSection";
+import { HomeProgramCarouselSection } from "@/components/landing/HomeProgramCarouselSection";
 
 const usePrograms = vi.fn();
 

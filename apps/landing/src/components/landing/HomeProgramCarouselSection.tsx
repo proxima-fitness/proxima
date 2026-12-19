@@ -29,10 +29,10 @@ function HomeProgramCarouselPlaceholders() {
             aria-label="Loading programs"
             className="mt-10 flex items-stretch justify-center gap-4"
         >
-            <Skeleton className="h-[420px] w-full rounded-2xl" />
-            <Skeleton className="hidden h-[420px] w-full rounded-2xl sm:block" />
-            <Skeleton className="hidden h-[420px] w-full rounded-2xl lg:block" />
-            <Skeleton className="hidden h-[420px] w-full rounded-2xl lg:block" />
+            <Skeleton className="h-[300px] w-full rounded-2xl" />
+            <Skeleton className="hidden h-[300px] w-full rounded-2xl sm:block" />
+            <Skeleton className="hidden h-[300px] w-full rounded-2xl lg:block" />
+            <Skeleton className="hidden h-[300px] w-full rounded-2xl lg:block" />
         </div>
     );
 }

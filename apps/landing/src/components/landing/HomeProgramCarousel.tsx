@@ -55,11 +55,15 @@ const SLIDE_CHROME = [
     "[&_.slick-slide>div]:transition-transform [&_.slick-slide>div]:duration-300",
     "[&_.slick-slide_article]:!bg-card",
     "[&_.slick-slide.slick-center]:z-20 [&_.slick-slide.slick-center>div]:scale-100",
+    "[&_.slick-center+_.slick-slide]:z-[19] [&_.slick-center+_.slick-slide+_.slick-slide]:z-[18] [&_.slick-center+_.slick-slide+_.slick-slide+_.slick-slide]:z-[17]",
+    "[&_.slick-slide:has(+_.slick-center)]:z-[19] [&_.slick-slide:has(+_.slick-slide+_.slick-center)]:z-[18] [&_.slick-slide:has(+_.slick-slide+_.slick-slide+_.slick-center)]:z-[17]",
     "[&_.slick-slide:not(.slick-center)]:opacity-70",
+    "[&_.slick-center.slick-slide+_.slick-slide]:opacity-100 [&_.slick-slide:not(.slick-center):has(+_.slick-center)]:opacity-100",
     "max-md:[&_.slick-slide:not(.slick-center)]:opacity-40",
+    "max-md:[&_.slick-center.slick-slide+_.slick-slide]:opacity-100 max-md:[&_.slick-slide:not(.slick-center):has(+_.slick-center)]:opacity-100",
 ].join(" ");
 
-const DESKTOP_SLIDES_TO_SHOW = 3;
+const DESKTOP_SLIDES_TO_SHOW = 4;
 
 /**
  * Named slick arrow. Forwards the class, style, and click handler slick injects.

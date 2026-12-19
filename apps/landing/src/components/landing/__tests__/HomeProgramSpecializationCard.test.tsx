@@ -86,7 +86,7 @@ describe("HomeProgramSpecializationCard", () => {
         expect(screen.getByText("Full Gym")).toBeTruthy();
         expect(screen.getByText("60 Mins")).toBeTruthy();
         expect(screen.queryByText("No Programs")).toBeNull();
-        expect(screen.getAllByRole("link")).toHaveLength(1);
+        expect(screen.getAllByRole("link")).toHaveLength(2);
         expect(screen.getAllByRole("listitem")).toHaveLength(2);
         expect(screen.getAllByRole("listitem").every((row) => row.querySelector("a") === null)).toBe(true);
     });
@@ -105,7 +105,7 @@ describe("HomeProgramSpecializationCard", () => {
         expect(rows[0].textContent).toContain("Hypertrophy Block B");
         expect(rows[0].querySelector("a")).toBeTruthy();
         expect(rows[1].querySelector("a")).toBeNull();
-        expect(screen.getAllByRole("link")).toHaveLength(2);
+        expect(screen.getAllByRole("link")).toHaveLength(3);
     });
 
     it("fills both extra rows when the type has three programs", () => {
@@ -121,7 +121,9 @@ describe("HomeProgramSpecializationCard", () => {
         const rows = screen.getAllByRole("listitem");
         expect(rows[0].textContent).toContain("Hypertrophy Block B");
         expect(rows[1].textContent).toContain("Peak Block C");
-        expect(screen.getAllByRole("link")).toHaveLength(3);
+        expect(rows[0].querySelector("svg")).toBeTruthy();
+        expect(rows[1].querySelector("svg")).toBeTruthy();
+        expect(screen.getAllByRole("link")).toHaveLength(4);
         expect(screen.queryByRole("button", { name: "Join program" })).toBeNull();
     });
 
@@ -147,6 +149,9 @@ describe("HomeProgramSpecializationCard", () => {
         );
 
         expect(screen.getByRole("link", { name: /Strength Block A/ }).getAttribute("href")).toBe(
+            "/programs/strength-block-a/11",
+        );
+        expect(screen.getByRole("link", { name: "Program Thumbnail" }).getAttribute("href")).toBe(
             "/programs/strength-block-a/11",
         );
         expect(screen.getByRole("link", { name: /Hypertrophy, Block B/ }).getAttribute("href")).toBe(
