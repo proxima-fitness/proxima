@@ -63,7 +63,7 @@ const SLIDE_CHROME = [
     "max-md:[&_.slick-center.slick-slide+_.slick-slide]:opacity-100 max-md:[&_.slick-slide:not(.slick-center):has(+_.slick-center)]:opacity-100",
 ].join(" ");
 
-const DESKTOP_SLIDES_TO_SHOW = 4;
+const DESKTOP_SLIDES_TO_SHOW = 3;
 
 /**
  * Named slick arrow. Forwards the class, style, and click handler slick injects.
@@ -103,7 +103,7 @@ export const HomeProgramCarousel: React.FC<IHomeProgramCarouselProps> = ({ cards
 
     return (
         <div className="w-full">
-            <div className={ `relative px-8 md:px-12 ${SLIDE_CHROME}` }>
+            <div className={ `relative px-3 md:px-12 ${SLIDE_CHROME}` }>
                 <Slider
                     ref={ sliderRef }
                     arrows
@@ -132,7 +132,7 @@ export const HomeProgramCarousel: React.FC<IHomeProgramCarouselProps> = ({ cards
                             breakpoint: 768,
                             settings: {
                                 centerMode: true,
-                                centerPadding: "28px",
+                                centerPadding: "16px",
                                 slidesToShow: 1,
                             },
                         },

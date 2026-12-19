@@ -81,10 +81,10 @@ describe("HomeProgramSpecializationCard", () => {
 
         expect(screen.getByRole("img", { name: "Program Thumbnail" })).toBeTruthy();
         expect(screen.getByText("Strength Block A")).toBeTruthy();
-        expect(screen.getByText("12 Lifters Joined")).toBeTruthy();
-        expect(screen.getByText("Intermediate")).toBeTruthy();
-        expect(screen.getByText("Full Gym")).toBeTruthy();
-        expect(screen.getByText("60 Mins")).toBeTruthy();
+        expect(screen.getByText(/12 lifters/)).toBeTruthy();
+        expect(screen.getByText(/60 Mins/)).toBeTruthy();
+        expect(screen.queryByText("Intermediate")).toBeNull();
+        expect(screen.queryByText("Full Gym")).toBeNull();
         expect(screen.queryByText("No Programs")).toBeNull();
         expect(screen.getAllByRole("link")).toHaveLength(2);
         expect(screen.getAllByRole("listitem")).toHaveLength(2);
@@ -104,6 +104,7 @@ describe("HomeProgramSpecializationCard", () => {
         expect(rows).toHaveLength(2);
         expect(rows[0].textContent).toContain("Hypertrophy Block B");
         expect(rows[0].querySelector("a")).toBeTruthy();
+        expect(rows[0].querySelector("img")).toBeTruthy();
         expect(rows[1].querySelector("a")).toBeNull();
         expect(screen.getAllByRole("link")).toHaveLength(3);
     });
@@ -121,6 +122,8 @@ describe("HomeProgramSpecializationCard", () => {
         const rows = screen.getAllByRole("listitem");
         expect(rows[0].textContent).toContain("Hypertrophy Block B");
         expect(rows[1].textContent).toContain("Peak Block C");
+        expect(rows[0].querySelector("img")).toBeTruthy();
+        expect(rows[1].querySelector("img")).toBeTruthy();
         expect(rows[0].querySelector("svg")).toBeTruthy();
         expect(rows[1].querySelector("svg")).toBeTruthy();
         expect(screen.getAllByRole("link")).toHaveLength(4);
