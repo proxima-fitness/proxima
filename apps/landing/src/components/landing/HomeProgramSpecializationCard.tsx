@@ -122,7 +122,7 @@ export const HomeProgramSpecializationCard: React.FC<THomeProgramSpecializationC
             ) : (
                 <div className="h-[192px] shrink-0 bg-muted/30" />
             ) }
-            <div className="flex flex-1 flex-col gap-3 p-4">
+            <div className="flex flex-1 flex-col gap-3 p-6">
                 <h2 className="font-tertiary text-3xl font-black leading-none tracking-tight text-foreground sm:text-4xl">{ label }</h2>
                 { featured ? <FeaturedProgramDetails program={ featured } /> : null }
                 <div className="border-t border-border/50 pt-2">
