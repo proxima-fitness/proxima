@@ -129,7 +129,7 @@ export const HomeProgramSpecializationCard: React.FC<THomeProgramSpecializationC
                     <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">More { label } programs</p>
                 </div>
                 { programCount === 0 ? (
-                    <p className="text-sm text-muted-foreground">No Programs</p>
+                    <p className="text-sm text-muted-foreground">Programs coming soon</p>
                 ) : null }
                 <ul className="flex list-none flex-col p-0">
                     <ExtraRow program={ extra[0] } />

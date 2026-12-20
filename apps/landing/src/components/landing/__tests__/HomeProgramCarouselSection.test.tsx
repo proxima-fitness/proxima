@@ -132,7 +132,7 @@ describe("HomeProgramCarouselSection", () => {
         render(<HomeProgramCarouselSection />);
 
         expect(screen.getByRole("heading", { name: HEADING })).toBeTruthy();
-        expect(screen.getAllByText("No Programs").length).toBeGreaterThan(0);
+        expect(screen.getAllByText("Programs coming soon").length).toBeGreaterThan(0);
         expect(screen.getAllByText("None fit? Build your own.").length).toBeGreaterThan(0);
     });
 });

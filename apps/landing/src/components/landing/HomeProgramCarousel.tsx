@@ -54,12 +54,13 @@ const SLIDE_CHROME = [
     "[&_.slick-slide>div]:h-full [&_.slick-slide>div>div]:h-full",
     "[&_.slick-slide>div]:origin-center [&_.slick-slide>div]:-mx-8 [&_.slick-slide>div]:scale-90",
     "[&_.slick-slide>div]:transition-transform [&_.slick-slide>div]:duration-300",
-    "[&_.slick-slide]:transition-[opacity,filter] [&_.slick-slide]:duration-300",
+    "[&_.slick-slide]:transition-[filter] [&_.slick-slide]:duration-300",
     "[&_.slick-slide_article]:!bg-card",
     "[&_.slick-slide.slick-center]:z-20 [&_.slick-slide.slick-center>div]:scale-100",
     "[&_.slick-center+_.slick-slide]:z-[19] [&_.slick-center+_.slick-slide+_.slick-slide]:z-[18] [&_.slick-center+_.slick-slide+_.slick-slide+_.slick-slide]:z-[17]",
     "[&_.slick-slide:has(+_.slick-center)]:z-[19] [&_.slick-slide:has(+_.slick-slide+_.slick-center)]:z-[18] [&_.slick-slide:has(+_.slick-slide+_.slick-slide+_.slick-center)]:z-[17]",
-    "[&_.slick-slide:not(.slick-center)]:opacity-80 [&_.slick-slide:not(.slick-center)]:blur-[2px]",
+    "[&_.slick-slide:not(.slick-center)]:brightness-[0.35]",
+    "[&_.slick-slide.slick-center+_.slick-slide]:brightness-[0.62] [&_.slick-slide:not(.slick-center):has(+_.slick-center)]:brightness-[0.62]",
 ].join(" ");
 
 const DESKTOP_SLIDES_TO_SHOW = 3;

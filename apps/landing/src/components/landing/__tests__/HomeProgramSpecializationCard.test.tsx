@@ -59,12 +59,12 @@ describe("HomeProgramSpecializationCard", () => {
         cleanup();
     });
 
-    it("shows a plain featured panel, No Programs, and two blank extra rows when the type is empty", () => {
+    it("shows a plain featured panel, Programs coming soon, and two blank extra rows when the type is empty", () => {
         render(<HomeProgramSpecializationCard { ...card() } />);
 
         expect(screen.getByRole("heading", { name: "Bodybuilding" })).toBeTruthy();
         expect(screen.getByText("More Bodybuilding programs")).toBeTruthy();
-        expect(screen.getByText("No Programs")).toBeTruthy();
+        expect(screen.getByText("Programs coming soon")).toBeTruthy();
         expect(screen.queryByRole("img")).toBeNull();
         expect(screen.queryAllByRole("link")).toHaveLength(0);
         expect(screen.getAllByRole("listitem")).toHaveLength(2);
@@ -85,7 +85,7 @@ describe("HomeProgramSpecializationCard", () => {
         expect(screen.getByText(/60 Mins/)).toBeTruthy();
         expect(screen.queryByText("Intermediate")).toBeNull();
         expect(screen.queryByText("Full Gym")).toBeNull();
-        expect(screen.queryByText("No Programs")).toBeNull();
+        expect(screen.queryByText("Programs coming soon")).toBeNull();
         expect(screen.getAllByRole("link")).toHaveLength(2);
         expect(screen.getAllByRole("listitem")).toHaveLength(2);
         expect(screen.getAllByRole("listitem").every((row) => row.querySelector("a") === null)).toBe(true);
