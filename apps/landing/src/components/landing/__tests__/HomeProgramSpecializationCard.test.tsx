@@ -22,6 +22,10 @@ vi.mock("public", () => ({
     thumbnail: { src: "/thumbnail.svg" },
 }));
 
+vi.mock("@/api/hooks", () => ({
+    useProgramThumbnail: () => ({ data: undefined, isLoading: false }),
+}));
+
 /**
  * @param overrides - Fields that differ from the Bodybuilding default
  */

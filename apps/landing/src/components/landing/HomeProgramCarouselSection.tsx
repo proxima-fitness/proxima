@@ -6,48 +6,31 @@
  * @module HomeProgramCarouselSection
  *
  * Home band under the hero: heading plus the **Program specialization**
- * carousel. Loads coach and community explore programs. ADR 0038 slice 5.
+ * carousel. Loads coach and community explore program rows, then lets each
+ * card fill thumbnails and author names. ADR 0038 slice 5.
  *
- * Depends on: usePrograms, groupHomeProgramCarousel, HomeProgramCarousel, Skeleton
+ * Depends on: usePrograms, groupHomeProgramCarousel, HomeProgramCarousel
  * Used by: home page, tests
  */
 
 import { usePrograms } from "@/api/hooks";
-import { Skeleton } from "@/components/ui/skeleton";
 import { HomeProgramCarousel } from "./HomeProgramCarousel";
 import { groupHomeProgramCarousel } from "./homeProgramCarouselModel";
 
 const HEADING = "Select a Program that matches your goals";
+const PROGRAM_ROWS = { includeThumbnails: false } as const;
 
 /**
- * Card-shaped placeholders while explore programs load.
- */
-function HomeProgramCarouselPlaceholders() {
-    return (
-        <div
-            aria-busy="true"
-            aria-label="Loading programs"
-            className="mt-10 flex items-stretch justify-center gap-4"
-        >
-            <Skeleton className="h-[410px] w-full rounded-2xl" />
-            <Skeleton className="hidden h-[410px] w-full rounded-2xl sm:block" />
-            <Skeleton className="hidden h-[410px] w-full rounded-2xl lg:block" />
-            <Skeleton className="hidden h-[410px] w-full rounded-2xl lg:block" />
-        </div>
-    );
-}
-
-/**
- * Heading and carousel. Loading keeps the heading. Fetch error shows empty type cards.
+ * Heading and carousel. Type cards render immediately. Coach and community
+ * rows fill in as each TanStack Query settles. Fetch error shows empty type cards.
  */
 export const HomeProgramCarouselSection: React.FC = () => {
-    const coach = usePrograms(undefined, true);
-    const community = usePrograms(undefined, false);
-    const isLoading = coach.isLoading || community.isLoading;
-    const isError = coach.isError || community.isError;
+    const coach = usePrograms(undefined, true, PROGRAM_ROWS);
+    const community = usePrograms(undefined, false, PROGRAM_ROWS);
+    const programsPending = coach.isPending || community.isPending;
     const cards = groupHomeProgramCarousel(
-        isError ? [] : (coach.data ?? []),
-        isError ? [] : (community.data ?? []),
+        coach.isError ? [] : (coach.data ?? []),
+        community.isError ? [] : (community.data ?? []),
     );
 
     return (
@@ -55,13 +38,9 @@ export const HomeProgramCarouselSection: React.FC = () => {
             <h2 className="text-center font-tertiary text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                 { HEADING }
             </h2>
-            { isLoading ? (
-                <HomeProgramCarouselPlaceholders />
-            ) : (
-                <div className="mt-10">
-                    <HomeProgramCarousel cards={ cards } />
-                </div>
-            ) }
+            <div className="mt-10">
+                <HomeProgramCarousel cards={ cards } programsPending={ programsPending } />
+            </div>
         </div>
     );
 };

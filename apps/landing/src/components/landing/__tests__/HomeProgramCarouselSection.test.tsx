@@ -2,7 +2,7 @@
 
 /**
  * Home carousel section: heading, mocked explore programs through the model,
- * Your own card, loading placeholders, and empty cards on fetch error.
+ * Your own card, immediate type cards while rows load, and empty cards on fetch error.
  * ADR 0038 slice 5.
  */
 import { cleanup, render, screen } from "@testing-library/react";
@@ -30,6 +30,7 @@ vi.hoisted(() => {
 
 vi.mock("@/api/hooks", () => ({
     usePrograms: (...args: unknown[]) => usePrograms(...args),
+    useProgramThumbnail: () => ({ data: undefined, isLoading: false }),
 }));
 
 vi.mock("next/link", () => ({
@@ -70,8 +71,8 @@ function program(overrides: Partial<TProgram> & Pick<TProgram, "id" | "title">):
  * @param community - Community query result
  */
 function mockPrograms(
-    coach: { data?: TProgram[]; isError?: boolean; isLoading?: boolean },
-    community: { data?: TProgram[]; isError?: boolean; isLoading?: boolean },
+    coach: { data?: TProgram[]; isError?: boolean; isLoading?: boolean; isPending?: boolean },
+    community: { data?: TProgram[]; isError?: boolean; isLoading?: boolean; isPending?: boolean },
 ): void {
     usePrograms.mockImplementation((_limit: unknown, isCoach: unknown) => {
         const result = isCoach === true ? coach : community;
@@ -79,6 +80,7 @@ function mockPrograms(
             data: result.data,
             isError: result.isError ?? false,
             isLoading: result.isLoading ?? false,
+            isPending: result.isPending ?? result.isLoading ?? false,
         };
     });
 }
@@ -106,8 +108,8 @@ describe("HomeProgramCarouselSection", () => {
         );
         render(<HomeProgramCarouselSection />);
 
-        expect(usePrograms).toHaveBeenCalledWith(undefined, true);
-        expect(usePrograms).toHaveBeenCalledWith(undefined, false);
+        expect(usePrograms).toHaveBeenCalledWith(undefined, true, { includeThumbnails: false });
+        expect(usePrograms).toHaveBeenCalledWith(undefined, false, { includeThumbnails: false });
         expect(screen.getAllByText("Coach Bench Block").length).toBeGreaterThan(0);
         expect(screen.getAllByText("Community Pump").length).toBeGreaterThan(0);
     });
@@ -118,13 +120,26 @@ describe("HomeProgramCarouselSection", () => {
         expect(screen.getAllByText("None fit? Build your own.").length).toBeGreaterThan(0);
     });
 
-    it("keeps the heading and shows card-shaped placeholders while loading", () => {
-        mockPrograms({ isLoading: true }, { isLoading: true });
+    it("shows type cards immediately while program rows are loading", () => {
+        mockPrograms({ isLoading: true, isPending: true }, { isLoading: true, isPending: true });
         render(<HomeProgramCarouselSection />);
 
         expect(screen.getByRole("heading", { name: HEADING })).toBeTruthy();
-        expect(screen.getByLabelText("Loading programs")).toBeTruthy();
-        expect(screen.queryByRole("heading", { name: "None fit? Build your own." })).toBeNull();
+        expect(screen.getAllByRole("heading", { name: "Bodybuilding" }).length).toBeGreaterThan(0);
+        expect(screen.getAllByText("None fit? Build your own.").length).toBeGreaterThan(0);
+        expect(screen.queryByText("Programs coming soon")).toBeNull();
+        expect(screen.queryByLabelText("Loading programs")).toBeNull();
+    });
+
+    it("fills coach programs before community rows finish", () => {
+        mockPrograms(
+            { data: [program({ id: 11, title: "Coach Bench Block", saves: 4 })] },
+            { isLoading: true, isPending: true },
+        );
+        render(<HomeProgramCarouselSection />);
+
+        expect(screen.getAllByText("Coach Bench Block").length).toBeGreaterThan(0);
+        expect(screen.queryByText("Programs coming soon")).toBeNull();
     });
 
     it("keeps the heading and shows empty type cards plus Your own on fetch error", () => {

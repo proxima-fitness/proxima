@@ -151,12 +151,17 @@ export const useExplorePagePrograms = (filters?: TProgramFilters, limit?: number
  *
  * @param limit - Optional cap on the number of programs returned
  * @param is_coach - When true, only coach-created programs are returned
- * @param options - Additional query options (e.g. `enabled`)
+ * @param options - Additional query options (`enabled`, `includeThumbnails`)
  */
-export const usePrograms = (limit?: number, is_coach?: boolean, options?: { enabled?: boolean }) => {
+export const usePrograms = (
+    limit?: number,
+    is_coach?: boolean,
+    options?: { enabled?: boolean; includeThumbnails?: boolean },
+) => {
+    const includeThumbnails = options?.includeThumbnails ?? true;
     return useQuery({
-        queryKey: ['programs', is_coach],
-        queryFn: () => getPrograms(limit, is_coach),
+        queryKey: includeThumbnails ? ['programs', is_coach] : ['programs', is_coach, 'rows'],
+        queryFn: () => getPrograms(limit, is_coach, includeThumbnails),
         enabled: options?.enabled ?? true,
     });
 };

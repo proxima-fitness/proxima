@@ -44,6 +44,10 @@ vi.mock("public", () => ({
     thumbnail: { src: "/thumbnail.svg" },
 }));
 
+vi.mock("@/api/hooks", () => ({
+    useProgramThumbnail: () => ({ data: undefined, isLoading: false }),
+}));
+
 const LIST_LABELS = [
     ...PROGRAM_SPECIALIZATIONS.map(programSpecializationLabel),
     HOME_PROGRAM_CAROUSEL_YOUR_OWN,

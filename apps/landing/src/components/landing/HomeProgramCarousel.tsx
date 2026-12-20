@@ -32,6 +32,7 @@ import {
 
 interface IHomeProgramCarouselProps {
     cards: THomeProgramSpecializationCard[];
+    programsPending?: boolean;
 }
 
 interface IHomeProgramCarouselArrowProps {
@@ -48,19 +49,21 @@ const LIST_LABELS = [
 
 const SLIDE_CHROME = [
     "[&_.slick-list]:!pb-4",
+    "[&_.slick-list]:[mask-image:linear-gradient(to_right,transparent,#000_6%,#000_94%,transparent)]",
+    "[&_.slick-list]:[-webkit-mask-image:linear-gradient(to_right,transparent,#000_6%,#000_94%,transparent)]",
     "[&_.slick-track]:!flex [&_.slick-track]:before:!hidden [&_.slick-track]:after:!hidden",
     "[&_.slick-slide]:relative [&_.slick-slide]:z-0 [&_.slick-slide]:overflow-visible",
     "[&_.slick-slide]:!float-none [&_.slick-slide]:!h-auto",
     "[&_.slick-slide>div]:h-full [&_.slick-slide>div>div]:h-full",
     "[&_.slick-slide>div]:origin-center [&_.slick-slide>div]:-mx-8 [&_.slick-slide>div]:scale-90",
     "[&_.slick-slide>div]:transition-transform [&_.slick-slide>div]:duration-300",
-    "[&_.slick-slide]:transition-[filter] [&_.slick-slide]:duration-300",
+    "[&_.slick-slide]:transition-opacity [&_.slick-slide]:duration-300",
     "[&_.slick-slide_article]:!bg-card",
     "[&_.slick-slide.slick-center]:z-20 [&_.slick-slide.slick-center>div]:scale-100",
     "[&_.slick-center+_.slick-slide]:z-[19] [&_.slick-center+_.slick-slide+_.slick-slide]:z-[18] [&_.slick-center+_.slick-slide+_.slick-slide+_.slick-slide]:z-[17]",
     "[&_.slick-slide:has(+_.slick-center)]:z-[19] [&_.slick-slide:has(+_.slick-slide+_.slick-center)]:z-[18] [&_.slick-slide:has(+_.slick-slide+_.slick-slide+_.slick-center)]:z-[17]",
-    "[&_.slick-slide:not(.slick-center)]:brightness-[0.35]",
-    "[&_.slick-slide.slick-center+_.slick-slide]:brightness-[0.62] [&_.slick-slide:not(.slick-center):has(+_.slick-center)]:brightness-[0.62]",
+    "[&_.slick-slide:not(.slick-center)]:opacity-40",
+    "[&_.slick-slide.slick-center+_.slick-slide]:opacity-70 [&_.slick-slide:not(.slick-center):has(+_.slick-center)]:opacity-70",
 ].join(" ");
 
 const DESKTOP_SLIDES_TO_SHOW = 3;
@@ -95,8 +98,12 @@ function HomeProgramCarouselArrow({
  * Eleven-slide looping carousel. Starts on Bodybuilding.
  *
  * @param props.cards - Ten specialization payloads in catalog order
+ * @param props.programsPending - True while coach or community rows are still loading
  */
-export const HomeProgramCarousel: React.FC<IHomeProgramCarouselProps> = ({ cards }) => {
+export const HomeProgramCarousel: React.FC<IHomeProgramCarouselProps> = ({
+    cards,
+    programsPending = false,
+}) => {
     const isMobile = useIsMobile();
     const sliderRef = useRef<Slider>(null);
     const [activeIndex, setActiveIndex] = useState(0);
@@ -140,7 +147,7 @@ export const HomeProgramCarousel: React.FC<IHomeProgramCarouselProps> = ({ cards
                 >
                     { cards.map((card) => (
                         <div key={ card.specialization } className="h-full">
-                            <HomeProgramSpecializationCard { ...card } />
+                            <HomeProgramSpecializationCard { ...card } pending={ programsPending } />
                         </div>
                     )) }
                     <div key={ HOME_PROGRAM_CAROUSEL_YOUR_OWN } className="h-full">

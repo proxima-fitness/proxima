@@ -7,16 +7,17 @@
  * @module HomeProgramSpecializationCard
  *
  * Presentational **Program specialization** card for the home carousel.
- * Receives a slice-2 payload. Does not fetch. No **Join**.
- * ADR 0038 slice 3.
+ * Receives a slice-2 payload. Thumbnails and author names load through
+ * TanStack Query. No **Join**. ADR 0038 slice 3.
  *
- * Depends on: programSpecializationLabel, programDetailHref, FullName
+ * Depends on: programSpecializationLabel, programDetailHref, FullName, useProgramThumbnail
  * Used by: HomeProgramCarousel, tests
  */
 
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { thumbnail } from "public";
+import { useProgramThumbnail } from "@/api/hooks";
 import { programSpecializationLabel } from "@/assets/constants/program-specializations";
 import { FullName } from "@/components/generic/FullName";
 import { programDetailHref } from "@/components/profile/createdProgramsModel";
@@ -25,10 +26,32 @@ import type { THomeProgramSpecializationCard } from "./homeProgramCarouselModel"
 const FEATURED_IMAGE = "h-[192px] w-full object-cover";
 
 /**
- * @param program - **Proxima program** that may carry a thumbnail blob
+ * Cover image. Uses a blob already on the program, otherwise `useProgramThumbnail`.
+ *
+ * @param props.program - **Proxima program**
+ * @param props.alt - Image alt text
+ * @param props.className - Image classes
  */
-function programThumbSrc(program: TProgram): string {
-    return program.thumbnail instanceof Blob ? URL.createObjectURL(program.thumbnail) : thumbnail.src;
+function ProgramThumbImg({
+    alt,
+    className,
+    program,
+}: {
+    alt: string;
+    className: string;
+    program: TProgram;
+}) {
+    const attached = program.thumbnail instanceof Blob ? program.thumbnail : undefined;
+    const { data } = useProgramThumbnail(attached ? 0 : program.id);
+    const blob = attached ?? (data instanceof Blob ? data : undefined);
+
+    return (
+        <img
+            src={ blob ? URL.createObjectURL(blob) : thumbnail.src }
+            alt={ alt }
+            className={ className }
+        />
+    );
 }
 
 /**
@@ -39,8 +62,8 @@ function programThumbSrc(program: TProgram): string {
 function FeaturedProgramImage({ program }: { program: TProgram }) {
     return (
         <Link href={ programDetailHref(program.title, program.id) } className="block shrink-0">
-            <img
-                src={ programThumbSrc(program) }
+            <ProgramThumbImg
+                program={ program }
                 alt="Program Thumbnail"
                 className={ FEATURED_IMAGE }
             />
@@ -84,8 +107,8 @@ function ExtraRow({ program }: { program: TProgram | null }) {
                 href={ programDetailHref(program.title, program.id) }
                 className="flex min-h-14 items-center gap-3 py-2"
             >
-                <img
-                    src={ programThumbSrc(program) }
+                <ProgramThumbImg
+                    program={ program }
                     alt=""
                     className="h-12 w-12 shrink-0 rounded-md object-cover"
                 />
@@ -105,11 +128,15 @@ function ExtraRow({ program }: { program: TProgram | null }) {
  * One specialization card: featured image flush to the top, type name, two extra rows.
  *
  * @param props - Slice-2 card payload
+ * @param props.pending - True while explore program rows are still loading
  */
-export const HomeProgramSpecializationCard: React.FC<THomeProgramSpecializationCard> = (props) => {
+export const HomeProgramSpecializationCard: React.FC<
+    THomeProgramSpecializationCard & { pending?: boolean }
+> = (props) => {
     const {
         extra,
         featured,
+        pending = false,
         programCount,
         specialization,
     } = props;
@@ -128,7 +155,7 @@ export const HomeProgramSpecializationCard: React.FC<THomeProgramSpecializationC
                 <div className="border-t border-border/50 pt-2">
                     <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">More { label } programs</p>
                 </div>
-                { programCount === 0 ? (
+                { programCount === 0 && !pending ? (
                     <p className="text-sm text-muted-foreground">Programs coming soon</p>
                 ) : null }
                 <ul className="flex list-none flex-col p-0">

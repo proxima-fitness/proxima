@@ -216,13 +216,18 @@ export const getExplorePageProgramDetails = async (program_id: number): Promise<
 /**
  * Fetches publicly listed programs for the programs page, optionally filtered
  * to coach-only content, sorted by save count. Each program includes its
- * thumbnail blob.
+ * thumbnail blob unless `includeThumbnails` is false.
  *
  * @param limit - Optional cap on programs returned
  * @param is_coach - When true, only coach-created programs; when false/undefined, non-coach programs
+ * @param includeThumbnails - When false, skip the per-program thumbnail download
  * @returns Array of programs with thumbnails, or undefined on error
  */
-export const getPrograms = async (limit?: number, is_coach?: boolean): Promise<TProgram[] | undefined> => {
+export const getPrograms = async (
+    limit?: number,
+    is_coach?: boolean,
+    includeThumbnails = true,
+): Promise<TProgram[] | undefined> => {
     try {
         let query = supabase
             .from('programs')
@@ -246,6 +251,9 @@ export const getPrograms = async (limit?: number, is_coach?: boolean): Promise<T
         if (error) {
             console.error('Error fetching explore page programs:', error);
         } else if (programs && programs.length > 0 ) {
+            if (!includeThumbnails) {
+                return programs;
+            }
 
             const programsWithThumbnails = await Promise.all(
                 programs.map( async (program) => {
