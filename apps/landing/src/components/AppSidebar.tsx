@@ -507,7 +507,7 @@ export function AppSidebar() {
                                         <DropdownMenuItem asChild>
                                             <Link href="/profile" className="cursor-pointer flex items-center gap-2" onClick={closeMobileSidebar}>
                                                 <Dumbbell className="h-4 w-4" />
-                                                Training
+                                                Training Hub
                                             </Link>
                                         </DropdownMenuItem>
                                         <DropdownMenuItem asChild>

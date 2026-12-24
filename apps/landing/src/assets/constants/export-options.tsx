@@ -2,23 +2,10 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { google_sheets_logo_icon } from "public";
-import { Dumbbell, FileText, Table } from "lucide-react";
+import { FileText, Table } from "lucide-react";
 
 /** File and coming-soon export destinations. Hevy push is **Week Export** on Program overview. */
 export const exportOptions = [
-    {
-        id: "volm",
-        name: "VOLM",
-        icon: (
-            <div className="flex items-center gap-2">
-                <Dumbbell className="h-6 w-6 shrink-0" />
-                <span className="font-third text-base font-semibold">VOLM</span>
-            </div>
-        ),
-        subtitle: "Upload your program to VOLM so you can train from the app",
-        brand: true,
-        disabled: true,
-    },
     {
         id: "pdf",
         name: "PDF",

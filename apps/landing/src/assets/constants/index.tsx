@@ -5909,7 +5909,7 @@ export const authenticatedNavLinks = [
     // },
     {
         id: "profile",
-        title: "Training"
+        title: "Training Hub"
     },
     {
         id: "pricing",

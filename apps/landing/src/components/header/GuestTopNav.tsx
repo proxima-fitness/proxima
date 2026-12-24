@@ -4,7 +4,7 @@
 "use client";
 
 /**
- * Top nav. Same links as the Sidebar. A session on the landing page gets Training instead of Log in.
+ * Top nav. Same links as the Sidebar. A session on the landing page gets Training Hub instead of Log in.
  */
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -122,7 +122,7 @@ export function GuestTopNav() {
     });
 
     const hrefFor = (id: string) => (id === "log-in" ? loginHref : (navIdToUrl[id] ?? `/${id}`));
-    const account = user ? { id: "profile", title: "Training" } : { id: "log-in", title: "Log in" };
+    const account = user ? { id: "profile", title: "Training Hub" } : { id: "log-in", title: "Log in" };
     const pageLinks = (pathname === "/" ? items.filter((nav) => nav.id !== "home") : items)
         .filter((nav) => nav.id !== "log-in");
     const resourceLinks = pageLinks.filter((nav) => RESOURCE_IDS.has(nav.id));
