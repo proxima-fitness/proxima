@@ -141,13 +141,36 @@ describe("HomeProgramCarousel", () => {
         expect(slides[10]?.textContent).toContain("None fit? Build your own.");
     });
 
-    it("hides the specialization list on mobile", () => {
+    it("shows specialization pills and one card on mobile, with no swipe arrows", () => {
         mockViewport(true);
         render(<HomeProgramCarousel cards={ emptyCards() } />);
 
-        expect(screen.queryByRole("navigation", { name: "Program specializations" })).toBeNull();
-        expect(screen.getByRole("button", { name: "Previous" })).toBeTruthy();
-        expect(screen.getByRole("button", { name: "Next" })).toBeTruthy();
+        const list = screen.getByRole("navigation", { name: "Program specializations" });
+        expect(within(list).getByRole("button", { name: "Bodybuilding" }).getAttribute("aria-current")).toBe(
+            "true",
+        );
+        expect(screen.getByRole("heading", { name: "Bodybuilding" })).toBeTruthy();
+        expect(screen.queryByRole("heading", { name: "MMA" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Previous" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+        expect(document.querySelector(".slick-slider")).toBeNull();
+
+        fireEvent.click(within(list).getByRole("button", { name: "MMA" }));
+
+        expect(within(list).getByRole("button", { name: "MMA" }).getAttribute("aria-current")).toBe("true");
+        expect(screen.getByRole("heading", { name: "MMA" })).toBeTruthy();
+        expect(screen.queryByRole("heading", { name: "Bodybuilding" })).toBeNull();
+    });
+
+    it("shows Your own from the mobile pills", () => {
+        mockViewport(true);
+        render(<HomeProgramCarousel cards={ emptyCards() } />);
+
+        const list = screen.getByRole("navigation", { name: "Program specializations" });
+        fireEvent.click(within(list).getByRole("button", { name: "Your own" }));
+
+        expect(screen.getByRole("heading", { name: "None fit? Build your own." })).toBeTruthy();
+        expect(screen.queryByRole("heading", { name: "Bodybuilding" })).toBeNull();
     });
 
     it("shows previous and next arrows", () => {

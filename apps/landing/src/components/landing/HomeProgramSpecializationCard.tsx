@@ -24,6 +24,7 @@ import { programDetailHref } from "@/components/profile/createdProgramsModel";
 import type { THomeProgramSpecializationCard } from "./homeProgramCarouselModel";
 
 const FEATURED_IMAGE = "h-[192px] w-full object-cover";
+const COMPACT_THUMB = "h-20 w-20 shrink-0 rounded-lg object-cover";
 
 /**
  * Cover image. Uses a blob already on the program, otherwise `useProgramThumbnail`.
@@ -74,12 +75,24 @@ function FeaturedProgramImage({ program }: { program: TProgram }) {
 /**
  * Featured program title and one metadata line. No inner card chrome.
  *
+ * @param props.compact - True for the mobile picker row
  * @param props.program - Featured **Proxima program**
  */
-function FeaturedProgramDetails({ program }: { program: TProgram }) {
+function FeaturedProgramDetails({
+    compact = false,
+    program,
+}: {
+    compact?: boolean;
+    program: TProgram;
+}) {
     return (
         <Link href={ programDetailHref(program.title, program.id) } className="block space-y-1">
-            <h3 className="overflow-hidden text-ellipsis font-main text-xl font-semibold line-clamp-1">{ program.title }</h3>
+            <h3 className={ compact
+                ? "font-main text-base font-semibold leading-snug line-clamp-2"
+                : "overflow-hidden text-ellipsis font-main text-xl font-semibold line-clamp-1" }
+            >
+                { program.title }
+            </h3>
             <p className="truncate text-sm text-muted-foreground">
                 <FullName id={ program.id } id_type="program" />
                 { " · " }
@@ -125,15 +138,89 @@ function ExtraRow({ program }: { program: TProgram | null }) {
 }
 
 /**
+ * Compact featured row for the mobile picker: square thumb, type name, title.
+ *
+ * @param props.label - Display name for the **Program specialization**
+ * @param props.program - Featured **Proxima program**, or null when empty
+ */
+function CompactFeatured({
+    label,
+    program,
+}: {
+    label: string;
+    program: TProgram | null;
+}) {
+    const thumb = program ? (
+        <Link href={ programDetailHref(program.title, program.id) } className="shrink-0">
+            <ProgramThumbImg
+                program={ program }
+                alt="Program Thumbnail"
+                className={ COMPACT_THUMB }
+            />
+        </Link>
+    ) : (
+        <div className="h-20 w-20 shrink-0 rounded-lg bg-muted" />
+    );
+
+    return (
+        <div className="flex items-start gap-3 p-4">
+            { thumb }
+            <div className="min-w-0 flex-1 space-y-1">
+                <h2 className="font-tertiary text-2xl font-black uppercase leading-none tracking-tight text-foreground">{ label }</h2>
+                { program ? <FeaturedProgramDetails compact program={ program } /> : null }
+            </div>
+        </div>
+    );
+}
+
+/**
+ * Extra-program list shared by the carousel card and the mobile picker card.
+ *
+ * @param props.extra - Two reserved extra-slot programs
+ * @param props.label - Display name for the **Program specialization**
+ * @param props.pending - True while explore program rows are still loading
+ * @param props.programCount - How many programs filled this type
+ */
+function ExtraProgramList({
+    extra,
+    label,
+    pending,
+    programCount,
+}: {
+    extra: [TProgram | null, TProgram | null];
+    label: string;
+    pending: boolean;
+    programCount: number;
+}) {
+    return (
+        <>
+            <div className="border-t border-border/50 pt-2">
+                <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">More { label } programs</p>
+            </div>
+            { programCount === 0 && !pending ? (
+                <p className="text-sm text-muted-foreground">Programs coming soon</p>
+            ) : null }
+            <ul className="flex list-none flex-col p-0">
+                <ExtraRow program={ extra[0] } />
+                <ExtraRow program={ extra[1] } />
+            </ul>
+        </>
+    );
+}
+
+/**
  * One specialization card: featured image flush to the top, type name, two extra rows.
+ * Compact layout is the mobile picker: square thumb beside the type name.
  *
  * @param props - Slice-2 card payload
+ * @param props.compact - True for the mobile picker card
  * @param props.pending - True while explore program rows are still loading
  */
 export const HomeProgramSpecializationCard: React.FC<
-    THomeProgramSpecializationCard & { pending?: boolean }
+    THomeProgramSpecializationCard & { compact?: boolean; pending?: boolean }
 > = (props) => {
     const {
+        compact = false,
         extra,
         featured,
         pending = false,
@@ -141,6 +228,22 @@ export const HomeProgramSpecializationCard: React.FC<
         specialization,
     } = props;
     const label = programSpecializationLabel(specialization);
+
+    if (compact) {
+        return (
+            <article className="overflow-hidden rounded-2xl border border-border bg-card dark:bg-card/80">
+                <CompactFeatured label={ label } program={ featured } />
+                <div className="flex flex-col gap-3 px-4 pb-4">
+                    <ExtraProgramList
+                        extra={ extra }
+                        label={ label }
+                        pending={ pending }
+                        programCount={ programCount }
+                    />
+                </div>
+            </article>
+        );
+    }
 
     return (
         <article className="flex h-full flex-col overflow-hidden rounded-2xl bg-card shadow-sm dark:bg-card/80">
@@ -152,16 +255,12 @@ export const HomeProgramSpecializationCard: React.FC<
             <div className="flex flex-1 flex-col gap-3 p-6">
                 <h2 className="font-tertiary text-3xl font-black leading-none tracking-tight text-foreground sm:text-4xl">{ label }</h2>
                 { featured ? <FeaturedProgramDetails program={ featured } /> : null }
-                <div className="border-t border-border/50 pt-2">
-                    <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">More { label } programs</p>
-                </div>
-                { programCount === 0 && !pending ? (
-                    <p className="text-sm text-muted-foreground">Programs coming soon</p>
-                ) : null }
-                <ul className="flex list-none flex-col p-0">
-                    <ExtraRow program={ extra[0] } />
-                    <ExtraRow program={ extra[1] } />
-                </ul>
+                <ExtraProgramList
+                    extra={ extra }
+                    label={ label }
+                    pending={ pending }
+                    programCount={ programCount }
+                />
             </div>
         </article>
     );

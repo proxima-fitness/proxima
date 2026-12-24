@@ -146,6 +146,23 @@ describe("HomeProgramSpecializationCard", () => {
         expect(screen.queryByRole("heading", { name: "Hyrox" })).toBeNull();
     });
 
+    it("uses a compact featured row when compact is set", () => {
+        const featured = program({ id: 11, title: "Strength Block A" });
+        const extra = program({ id: 12, title: "Hypertrophy Block B" });
+        render(
+            <HomeProgramSpecializationCard
+                { ...card({ extra: [extra, null], featured, programCount: 2 }) }
+                compact
+            />,
+        );
+
+        expect(screen.getByRole("heading", { name: "Bodybuilding" })).toBeTruthy();
+        expect(screen.getByRole("img", { name: "Program Thumbnail" })).toBeTruthy();
+        expect(screen.getByText("Strength Block A")).toBeTruthy();
+        expect(screen.getByText("Hypertrophy Block B")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Join program" })).toBeNull();
+    });
+
     it("links the featured program and a filled extra row with programDetailHref", () => {
         const featured = program({ id: 11, title: "Strength Block A" });
         const extra = program({ id: 12, title: "Hypertrophy, Block B" });

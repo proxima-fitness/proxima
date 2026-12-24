@@ -35,10 +35,10 @@ export const HomeProgramCarouselSection: React.FC = () => {
 
     return (
         <div>
-            <h2 className="text-center font-tertiary text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+            <h2 className="text-left font-tertiary text-3xl font-semibold tracking-tight text-foreground md:text-center sm:text-4xl">
                 { HEADING }
             </h2>
-            <div className="mt-10">
+            <div className="mt-6 md:mt-10">
                 <HomeProgramCarousel cards={ cards } programsPending={ programsPending } />
             </div>
         </div>

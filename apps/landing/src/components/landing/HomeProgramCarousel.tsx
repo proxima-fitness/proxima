@@ -6,7 +6,7 @@
  * @module HomeProgramCarousel
  *
  * Looping home row of **Program specialization** cards plus Your own.
- * Desktop list jumps slides. Mobile hides the list. ADR 0038 slice 4.
+ * Desktop list jumps slides. Mobile is a pill picker, not a swipe row. ADR 0038.
  *
  * Depends on: react-slick, PROGRAM_SPECIALIZATIONS, slice 3 cards, useIsMobile
  * Used by: HomeProgramCarouselSection, tests
@@ -107,6 +107,48 @@ export const HomeProgramCarousel: React.FC<IHomeProgramCarouselProps> = ({
     const isMobile = useIsMobile();
     const sliderRef = useRef<Slider>(null);
     const [activeIndex, setActiveIndex] = useState(0);
+    const selectedCard = cards[activeIndex];
+
+    if (isMobile) {
+        return (
+            <div className="w-full">
+                <nav
+                    aria-label="Program specializations"
+                    className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                    { LIST_LABELS.map((label, index) => {
+                        const isActive = index === activeIndex;
+                        return (
+                            <button
+                                key={ label }
+                                type="button"
+                                aria-current={ isActive ? "true" : undefined }
+                                className={
+                                    isActive
+                                        ? "shrink-0 rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                        : "shrink-0 rounded-full border border-border px-4 py-2 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                }
+                                onClick={ () => setActiveIndex(index) }
+                            >
+                                { label }
+                            </button>
+                        );
+                    }) }
+                </nav>
+                <div className="mt-4">
+                    { selectedCard ? (
+                        <HomeProgramSpecializationCard
+                            { ...selectedCard }
+                            compact
+                            pending={ programsPending }
+                        />
+                    ) : (
+                        <HomeProgramOwnCard />
+                    ) }
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="w-full">
@@ -155,31 +197,29 @@ export const HomeProgramCarousel: React.FC<IHomeProgramCarouselProps> = ({
                     </div>
                 </Slider>
             </div>
-            { isMobile ? null : (
-                <nav
-                    aria-label="Program specializations"
-                    className="mt-8 flex flex-wrap items-center justify-center gap-2"
-                >
-                    { LIST_LABELS.map((label, index) => {
-                        const isActive = index === activeIndex;
-                        return (
-                            <button
-                                key={ label }
-                                type="button"
-                                aria-current={ isActive ? "true" : undefined }
-                                className={
-                                    isActive
-                                        ? "rounded-full border border-foreground px-3 py-1 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                        : "rounded-full border border-transparent px-3 py-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                                }
-                                onClick={ () => sliderRef.current?.slickGoTo(index) }
-                            >
-                                { label }
-                            </button>
-                        );
-                    }) }
-                </nav>
-            ) }
+            <nav
+                aria-label="Program specializations"
+                className="mt-8 flex flex-wrap items-center justify-center gap-2"
+            >
+                { LIST_LABELS.map((label, index) => {
+                    const isActive = index === activeIndex;
+                    return (
+                        <button
+                            key={ label }
+                            type="button"
+                            aria-current={ isActive ? "true" : undefined }
+                            className={
+                                isActive
+                                    ? "rounded-full border border-foreground px-3 py-1 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                    : "rounded-full border border-transparent px-3 py-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            }
+                            onClick={ () => sliderRef.current?.slickGoTo(index) }
+                        >
+                            { label }
+                        </button>
+                    );
+                }) }
+            </nav>
         </div>
     );
 };
