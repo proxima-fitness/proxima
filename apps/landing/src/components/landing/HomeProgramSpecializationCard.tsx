@@ -15,7 +15,7 @@
  */
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Users2Icon } from "lucide-react";
 import { thumbnail } from "public";
 import { useProgramThumbnail } from "@/api/hooks";
 import { programSpecializationLabel } from "@/assets/constants/program-specializations";
@@ -93,10 +93,12 @@ function FeaturedProgramDetails({
             >
                 { program.title }
             </h3>
+            <p className="flex items-center font-bold text-xs text-blue-400">
+                <Users2Icon className="h-3 w-3 mr-1" aria-hidden="true" />
+                { program.saves } Lifters Joined
+            </p>
             <p className="truncate text-sm text-muted-foreground">
                 <FullName id={ program.id } id_type="program" />
-                { " · " }
-                { program.saves } lifters
                 { " · " }
                 { program.workout_duration || "Not specified" } Mins
             </p>

@@ -85,7 +85,8 @@ describe("HomeProgramSpecializationCard", () => {
 
         expect(screen.getByRole("img", { name: "Program Thumbnail" })).toBeTruthy();
         expect(screen.getByText("Strength Block A")).toBeTruthy();
-        expect(screen.getByText(/12 lifters/)).toBeTruthy();
+        expect(screen.getByText("12 Lifters Joined")).toBeTruthy();
+        expect(screen.getByText("12 Lifters Joined").className).toContain("text-blue-400");
         expect(screen.getByText(/60 Mins/)).toBeTruthy();
         expect(screen.queryByText("Intermediate")).toBeNull();
         expect(screen.queryByText("Full Gym")).toBeNull();
