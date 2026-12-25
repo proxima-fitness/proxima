@@ -10,7 +10,7 @@
  * Receives a slice-2 payload. Thumbnails and author names load through
  * TanStack Query. No **Join**. ADR 0038 slice 3.
  *
- * Depends on: programSpecializationLabel, programDetailHref, FullName, useProgramThumbnail
+ * Depends on: programSpecializationLabel, programDetailHref, FullName, useProgramThumbnail, Skeleton
  * Used by: HomeProgramCarousel, tests
  */
 
@@ -21,6 +21,7 @@ import { useProgramThumbnail } from "@/api/hooks";
 import { programSpecializationLabel } from "@/assets/constants/program-specializations";
 import { FullName } from "@/components/generic/FullName";
 import { programDetailHref } from "@/components/profile/createdProgramsModel";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { THomeProgramSpecializationCard } from "./homeProgramCarouselModel";
 
 const FEATURED_IMAGE = "h-[192px] w-full object-cover";
@@ -28,6 +29,7 @@ const COMPACT_THUMB = "h-20 w-20 shrink-0 rounded-lg object-cover";
 
 /**
  * Cover image. Uses a blob already on the program, otherwise `useProgramThumbnail`.
+ * While the thumbnail query is in flight, shows Skeleton instead of the default image.
  *
  * @param props.program - **Proxima program**
  * @param props.alt - Image alt text
@@ -43,8 +45,12 @@ function ProgramThumbImg({
     program: TProgram;
 }) {
     const attached = program.thumbnail instanceof Blob ? program.thumbnail : undefined;
-    const { data } = useProgramThumbnail(attached ? 0 : program.id);
+    const { data, isLoading } = useProgramThumbnail(attached ? 0 : program.id);
     const blob = attached ?? (data instanceof Blob ? data : undefined);
+
+    if (!blob && isLoading) {
+        return <Skeleton className={ className } />;
+    }
 
     return (
         <img

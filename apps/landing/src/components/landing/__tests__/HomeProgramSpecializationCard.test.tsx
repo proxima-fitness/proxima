@@ -4,7 +4,7 @@
  * Home specialization card: empty type, reserved extra rows, HYROX label, hrefs, no Join.
  */
 import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeProgramSpecializationCard } from "@/components/landing/HomeProgramSpecializationCard";
 import type { THomeProgramSpecializationCard } from "@/components/landing/homeProgramCarouselModel";
 
@@ -22,8 +22,10 @@ vi.mock("public", () => ({
     thumbnail: { src: "/thumbnail.svg" },
 }));
 
+const useProgramThumbnail = vi.fn();
+
 vi.mock("@/api/hooks", () => ({
-    useProgramThumbnail: () => ({ data: undefined, isLoading: false }),
+    useProgramThumbnail: (...args: unknown[]) => useProgramThumbnail(...args),
 }));
 
 /**
@@ -59,6 +61,11 @@ function card(
 }
 
 describe("HomeProgramSpecializationCard", () => {
+    beforeEach(() => {
+        useProgramThumbnail.mockReset();
+        useProgramThumbnail.mockReturnValue({ data: undefined, isLoading: false });
+    });
+
     afterEach(() => {
         cleanup();
     });
@@ -182,5 +189,18 @@ describe("HomeProgramSpecializationCard", () => {
         expect(screen.getByRole("link", { name: /Hypertrophy, Block B/ }).getAttribute("href")).toBe(
             "/programs/hypertrophy-block-b/12",
         );
+    });
+
+    it("shows Skeleton while the featured thumbnail is loading", () => {
+        useProgramThumbnail.mockReturnValue({ data: undefined, isLoading: true });
+        const featured = program({ id: 11, title: "Strength Block A" });
+        render(
+            <HomeProgramSpecializationCard
+                { ...card({ featured, programCount: 1 }) }
+            />,
+        );
+
+        expect(screen.queryByRole("img")).toBeNull();
+        expect(document.querySelector(".animate-pulse")).toBeTruthy();
     });
 });
