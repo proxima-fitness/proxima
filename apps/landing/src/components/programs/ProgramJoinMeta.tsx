@@ -31,8 +31,8 @@ export const ProgramJoinMeta: React.FC<IProps> = ({
 
     return (
         <>
-            <User className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
+            <User className="h-4 w-4 shrink-0 text-blue-400" aria-hidden="true" />
+            <span className="text-blue-400">
                 {joinedCount} {joinedCount === 1 ? "lifter has" : "lifters have"} joined
             </span>
             <ProgramJoinButton

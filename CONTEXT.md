@@ -29,7 +29,7 @@ _Avoid_: Developer API, developer mode, webhook ingest, treating Hevy sync as th
 ### Public API key
 
 
-A secret the athlete mints to call the **Public API** as themselves. One key per athlete: minted and shown once in account settings, then revoke-and-replace. Distinct from the Hevy API key used for native sync.
+A secret the athlete mints to call the **Public API** as themselves. One key per athlete: minted and shown once in account settings, then revoke-and-replace. Distinct from **Connect Hevy**.
 
 
 _Avoid_: Hevy API key, OAuth token, session cookie
@@ -605,6 +605,28 @@ _Avoid_: Calling a Workout a routine, implying the planned routine was deleted, 
 
 
 _Avoid_: Calling a Workout a routine, implying the planned routine was deleted, nthDay / schedule-history as identity, title match
+
+
+
+
+### Connect Hevy
+
+
+The athlete grants Proxima access to their Hevy account through Hevy OAuth. Proxima can then read workouts and body measurements, and write routines and custom exercises. Until the leftover-key cutoff, a stored Hevy API key still counts as connected.
+
+
+_Avoid_: Paste API key, Hevy Pro key, treating Proxima MCP OAuth or Google sign-in as this grant
+
+
+
+
+### Disconnect Hevy
+
+
+The athlete ends **Connect Hevy** in Proxima or in Hevy. Access ends. Proxima deletes the Hevy workout backup and Hevy body measurements. Programs and **Program–Hevy links** stay.
+
+
+_Avoid_: Update API key, logout, deleting the Proxima program
 
 
 
