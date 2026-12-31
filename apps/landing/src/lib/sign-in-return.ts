@@ -20,6 +20,7 @@ export const DEFAULT_SIGN_IN_RETURN = "/";
 export const AUTH_LOGIN_PATH = "/auth/login";
 export const AUTH_SIGN_UP_PATH = "/auth/sign-up";
 export const AUTH_FORGOT_PASSWORD_PATH = "/auth/forgot-password";
+export const AUTH_FORGOT_PASSWORD_ENTER_CODE_PATH = "/auth/forgot-password/enter-code";
 
 /**
  * Allow only same-app relative paths. Rejects external URLs, protocol-relative
@@ -102,4 +103,23 @@ export function buildAuthForgotPasswordHrefFromNext(
 ): string {
     const safe = sanitizeSignInReturn(next);
     return `${AUTH_FORGOT_PASSWORD_PATH}?next=${encodeURIComponent(safe)}`;
+}
+
+/**
+ * `/auth/forgot-password/enter-code` after a code is sent.
+ *
+ * @param email - Address the code was sent to; omitted when the mail link has none
+ * @param next - **Sign-in return** candidate
+ */
+export function buildAuthForgotPasswordEnterCodeHref(
+    email: string,
+    next: string | null | undefined,
+): string {
+    const params = new URLSearchParams();
+    const trimmed = email.trim();
+    if (trimmed.length > 0) {
+        params.set("email", trimmed);
+    }
+    params.set("next", sanitizeSignInReturn(next));
+    return `${AUTH_FORGOT_PASSWORD_ENTER_CODE_PATH}?${params.toString()}`;
 }

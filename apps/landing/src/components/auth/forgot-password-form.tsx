@@ -5,10 +5,10 @@
 /**
  * @module forgot-password-form
  *
- * Signed-out **Password reset** (ADR 0039 / 03): email, Turnstile, recovery code,
- * then the shared password form. Success goes to **Sign-in return**.
+ * Signed-out **Password reset** email step (ADR 0039). Sends a recovery code,
+ * then goes to `/auth/forgot-password/enter-code`.
  *
- * Depends on: TurnstileResetPassword, PasswordResetForm, api/authentication, sign-in-return.
+ * Depends on: TurnstileResetPassword, sign-in-return.
  * Used by: auth forgot-password page.
  */
 import { cn } from "@/lib/utils";
@@ -27,31 +27,23 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { TurnstileResetPassword } from "./TurnstileResetPassword";
-import { PasswordResetForm } from "./password-reset-form";
-import { verifyRecoveryOtp } from "@/api/authentication";
 import {
+    buildAuthForgotPasswordEnterCodeHref,
     buildAuthLoginHrefFromNext,
     sanitizeSignInReturn,
 } from "@/lib/sign-in-return";
-
-const CODE_SENT_MESSAGE = "If an account exists for that email, we sent a code.";
-
-type TForgotPasswordStep = "email" | "code" | "password";
 
 type TForgotPasswordFormProps = React.ComponentPropsWithoutRef<"div"> & {
     redirectPath?: string;
 };
 
 /**
- * Maps recovery and rate-limit Auth codes to the parent ADR copy.
+ * Maps send-time Auth codes to the parent ADR copy.
  *
- * @param error - Auth error from sending or verifying a code
+ * @param error - Auth error from sending a code
  * @returns Message to show on the form
  */
-function recoveryErrorMessage(error: AuthError): string {
-    if (error.code === "otp_expired" || error.code === "reauthentication_not_valid") {
-        return "The code is wrong or expired. Request a new one.";
-    }
+function sendErrorMessage(error: AuthError): string {
     if (
         error.code === "over_email_send_rate_limit" ||
         error.code === "over_request_rate_limit"
@@ -62,7 +54,7 @@ function recoveryErrorMessage(error: AuthError): string {
 }
 
 /**
- * Signed-out **Password reset** card. Unknown and known emails share the next step.
+ * Email card for signed-out **Password reset**. Unknown and known emails continue the same way.
  *
  * @param redirectPath - **Sign-in return** candidate; sanitized before use
  */
@@ -75,11 +67,9 @@ export function ForgotPasswordForm({
     const safeRedirectPath = sanitizeSignInReturn(redirectPath);
 
     const [email, setEmail] = useState("");
-    const [code, setCode] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [turnstileOpen, setTurnstileOpen] = useState(false);
-    const [step, setStep] = useState<TForgotPasswordStep>("email");
 
     const handleEmailSubmit = (event: FormEvent) => {
         event.preventDefault();
@@ -89,42 +79,13 @@ export function ForgotPasswordForm({
     };
 
     const handleCodeSent = () => {
-        setTurnstileOpen(false);
-        setIsLoading(false);
-        setError(null);
-        setStep("code");
+        router.push(buildAuthForgotPasswordEnterCodeHref(email, safeRedirectPath));
     };
 
     const handleSendError = (sendError: AuthError) => {
         setTurnstileOpen(false);
         setIsLoading(false);
-        setError(recoveryErrorMessage(sendError));
-    };
-
-    const handleCodeSubmit = async (event: FormEvent) => {
-        event.preventDefault();
-        setError(null);
-        if (code.trim().length === 0) {
-            setError("Enter the code from your email.");
-            return;
-        }
-        setIsLoading(true);
-        try {
-            const verifyError = await verifyRecoveryOtp(email, code.trim());
-            if (verifyError) {
-                setError(recoveryErrorMessage(verifyError));
-                return;
-            }
-            setStep("password");
-        } finally {
-            setIsLoading(false);
-        }
-    };
-
-    const handleResend = () => {
-        setError(null);
-        setIsLoading(true);
-        setTurnstileOpen(true);
+        setError(sendErrorMessage(sendError));
     };
 
     return (
@@ -133,79 +94,33 @@ export function ForgotPasswordForm({
                 <CardHeader>
                     <CardTitle className="text-2xl">Password reset</CardTitle>
                     <CardDescription>
-                        { step === "password"
-                            ? "Choose a new password."
-                            : "Enter your email and we will send a code." }
+                        Enter your email and we will send a code.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    { step === "email" ? (
-                        <form onSubmit={ handleEmailSubmit }>
-                            <div className="flex flex-col gap-6">
-                                <div className="grid gap-2">
-                                    <Label htmlFor="email">Email</Label>
-                                    <Input
-                                        id="email"
-                                        type="email"
-                                        placeholder="lifter@proximafitness.com"
-                                        required
-                                        value={ email }
-                                        onChange={ (event) => setEmail(event.target.value) }
-                                    />
-                                </div>
-                                { error ? <p className="text-sm text-red-500">{ error }</p> : null }
-                                <Button
-                                    type="submit"
-                                    className="w-full bg-lightSecondary text-white"
-                                    disabled={ isLoading }
-                                >
-                                    { isLoading ? "Sending..." : "Send code" }
-                                </Button>
+                    <form onSubmit={ handleEmailSubmit }>
+                        <div className="flex flex-col gap-6">
+                            <div className="grid gap-2">
+                                <Label htmlFor="email">Email</Label>
+                                <Input
+                                    id="email"
+                                    type="email"
+                                    placeholder="lifter@proximafitness.com"
+                                    required
+                                    value={ email }
+                                    onChange={ (event) => setEmail(event.target.value) }
+                                />
                             </div>
-                        </form>
-                    ) : null }
-                    { step === "code" ? (
-                        <form onSubmit={ (event) => void handleCodeSubmit(event) }>
-                            <div className="flex flex-col gap-6">
-                                <p className="text-sm text-muted-foreground">{ CODE_SENT_MESSAGE }</p>
-                                <div className="grid gap-2">
-                                    <Label htmlFor="recovery-code">Email code</Label>
-                                    <Input
-                                        id="recovery-code"
-                                        type="text"
-                                        inputMode="numeric"
-                                        autoComplete="one-time-code"
-                                        required
-                                        value={ code }
-                                        onChange={ (event) => setCode(event.target.value) }
-                                    />
-                                </div>
-                                { error ? <p className="text-sm text-red-500">{ error }</p> : null }
-                                <Button
-                                    type="submit"
-                                    className="w-full bg-lightSecondary text-white"
-                                    disabled={ isLoading }
-                                >
-                                    { isLoading ? "Checking..." : "Continue" }
-                                </Button>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled={ isLoading }
-                                    onClick={ handleResend }
-                                >
-                                    Send a new code
-                                </Button>
-                            </div>
-                        </form>
-                    ) : null }
-                    { step === "password" ? (
-                        <PasswordResetForm
-                            onSuccess={ () => {
-                                router.push(safeRedirectPath);
-                            } }
-                        />
-                    ) : null }
+                            { error ? <p className="text-sm text-red-500">{ error }</p> : null }
+                            <Button
+                                type="submit"
+                                className="w-full bg-lightSecondary text-white"
+                                disabled={ isLoading }
+                            >
+                                { isLoading ? "Sending..." : "Send code" }
+                            </Button>
+                        </div>
+                    </form>
                     { turnstileOpen ? (
                         <TurnstileResetPassword
                             email={ email }

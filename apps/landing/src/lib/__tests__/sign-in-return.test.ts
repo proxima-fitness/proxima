@@ -2,10 +2,12 @@
 
 import { describe, expect, it } from "vitest";
 import {
+    AUTH_FORGOT_PASSWORD_ENTER_CODE_PATH,
     AUTH_FORGOT_PASSWORD_PATH,
     AUTH_LOGIN_PATH,
     AUTH_SIGN_UP_PATH,
     DEFAULT_SIGN_IN_RETURN,
+    buildAuthForgotPasswordEnterCodeHref,
     buildAuthForgotPasswordHrefFromNext,
     buildAuthLoginHref,
     buildAuthLoginHrefFromNext,
@@ -110,6 +112,15 @@ describe("preserve next across auth forms", () => {
         );
         expect(buildAuthForgotPasswordHrefFromNext("https://evil.com")).toBe(
             `${AUTH_FORGOT_PASSWORD_PATH}?next=${encodeURIComponent("/")}`,
+        );
+    });
+
+    it("buildAuthForgotPasswordEnterCodeHref keeps email and sanitizes next", () => {
+        expect(buildAuthForgotPasswordEnterCodeHref("lifter@proximafitness.com", "/pricing")).toBe(
+            `${AUTH_FORGOT_PASSWORD_ENTER_CODE_PATH}?email=lifter%40proximafitness.com&next=${encodeURIComponent("/pricing")}`,
+        );
+        expect(buildAuthForgotPasswordEnterCodeHref("", "https://evil.com")).toBe(
+            `${AUTH_FORGOT_PASSWORD_ENTER_CODE_PATH}?next=${encodeURIComponent("/")}`,
         );
     });
 });

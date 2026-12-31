@@ -114,7 +114,12 @@ const NavItems = (pathname: string) => {
         }
     }, [openDeleteAccountDialog]);
 
-    if (pathname === "/auth/login" || pathname === "/auth/sign-up" || pathname === "/auth/forgot-password") {
+    if (
+        pathname === "/auth/login" ||
+        pathname === "/auth/sign-up" ||
+        pathname === "/auth/forgot-password" ||
+        pathname === "/auth/forgot-password/enter-code"
+    ) {
         return <></>;
     }
 

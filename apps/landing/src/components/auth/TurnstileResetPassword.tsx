@@ -7,7 +7,7 @@
  * email. On verify, calls `resetPasswordForEmail` with the email and token.
  *
  * Depends on: react-turnstile, api/authentication, @/api sitekey.
- * Used by: forgot-password-form.
+ * Used by: forgot-password-form, forgot-password-enter-code-form.
  */
 import Turnstile, { useTurnstile } from "react-turnstile";
 import { useState } from "react";
