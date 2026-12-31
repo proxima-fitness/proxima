@@ -4,22 +4,34 @@
 /**
  * @module (app)/auth/forgot-password/page
  *
- * Forgot-password page. Form plus decorative images and gradients. Sits at
- * src/app/(app)/auth/forgot-password/page.tsx; route "/auth/forgot-password".
+ * Signed-out **Password reset** page. Form plus decorative images and gradients.
+ * Sits at src/app/(app)/auth/forgot-password/page.tsx; route "/auth/forgot-password".
  *
- * Depends on: ForgotPasswordForm, public images.
+ * Depends on: ForgotPasswordForm, sign-in-return, public images.
  * Used by: Next.js (route "/auth/forgot-password").
  */
 
 import { ForgotPasswordForm } from '@/components/auth/forgot-password-form'
+import { sanitizeSignInReturn } from '@/lib/sign-in-return'
 import { ai_program_builder } from 'public'
 
-/** Forgot-password page; form and side imagery. */
-export default function Page() {
+type TPageProps = {
+  searchParams: Promise<{ next?: string }> | { next?: string };
+};
+
+/**
+ * Forgot-password page; passes sanitized **Sign-in return** from search params.
+ *
+ * @param props - Page props; searchParams may be Promise or plain object (Next compat).
+ */
+export default async function Page(props: TPageProps) {
+  const searchParams = await Promise.resolve(props.searchParams);
+  const next = sanitizeSignInReturn(searchParams?.next);
+
   return (
     <div className="bg-white dark:bg-darkGray flex flex-row sm:min-h-svh w-full items-center justify-around gap-24 md:p-10">
       <div className="w-full pr-12 max-sm:pr-0 max-w-md">
-        <ForgotPasswordForm />
+        <ForgotPasswordForm redirectPath={next} />
       </div>
     <div className={ `w-[50%] relative max-sm:hidden` } >
         <img src={ (ai_program_builder).src } alt="Program Creator Image" className="relative z-5" />

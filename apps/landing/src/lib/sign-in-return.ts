@@ -19,6 +19,7 @@ import {
 export const DEFAULT_SIGN_IN_RETURN = "/";
 export const AUTH_LOGIN_PATH = "/auth/login";
 export const AUTH_SIGN_UP_PATH = "/auth/sign-up";
+export const AUTH_FORGOT_PASSWORD_PATH = "/auth/forgot-password";
 
 /**
  * Allow only same-app relative paths. Rejects external URLs, protocol-relative
@@ -93,4 +94,12 @@ export function buildAuthSignUpHrefFromNext(
 ): string {
     const safe = sanitizeSignInReturn(next);
     return `${AUTH_SIGN_UP_PATH}?next=${encodeURIComponent(safe)}`;
+}
+
+/** `/auth/forgot-password?next=…` preserving return from login. */
+export function buildAuthForgotPasswordHrefFromNext(
+    next: string | null | undefined,
+): string {
+    const safe = sanitizeSignInReturn(next);
+    return `${AUTH_FORGOT_PASSWORD_PATH}?next=${encodeURIComponent(safe)}`;
 }

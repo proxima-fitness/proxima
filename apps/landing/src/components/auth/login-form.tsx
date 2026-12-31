@@ -26,7 +26,7 @@ import { useState } from 'react'
 import { Separator } from '../ui/separator'
 import { Provider } from '@supabase/supabase-js'
 import { TurnstileSignIn } from './TurnstileSignIn'
-import { buildAuthSignUpHrefFromNext, sanitizeSignInReturn } from '@/lib/sign-in-return'
+import { buildAuthForgotPasswordHrefFromNext, buildAuthSignUpHrefFromNext, sanitizeSignInReturn } from '@/lib/sign-in-return'
 import * as Yup from "yup";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { useForm } from 'react-hook-form'
@@ -86,12 +86,6 @@ export function LoginForm({ className, redirectPath = '/', ...props }: TLoginFor
             .email("Invalid email address")
             .required("Email is required"),
         password: Yup.string()
-            .min(6, "Password must be at least 6 characters")
-            .matches(/[0-9]/, "Password must contain at least one numeric character e.g. 123")
-            .matches(/[a-z]/, "Password must contain at least one lowercase character")
-            .matches(/[A-Z]/, "Password must contain at least one uppercase character")
-            .matches(/[a-zA-Z]/, "Password must contain at least one alphabetic character e.g. abc")
-            // .matches(/[^a-zA-Z0-9]/, PasswordSpecial[language])
             .required("Password is required"),
     });
 
@@ -174,10 +168,10 @@ export function LoginForm({ className, redirectPath = '/', ...props }: TLoginFor
                 <div className="flex items-center">
                   <Label htmlFor="password">{(formState?.errors?.password?.message && formState?.errors?.password?.message.length > 0)  ? formState.errors.password.message : "Password"}</Label>
                   <Link
-                    href="/auth/forgot-password"
+                    href={buildAuthForgotPasswordHrefFromNext(safeRedirectPath)}
                     className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
                   >
-                    Forgot your password?
+                    Password reset
                   </Link>
                 </div>
                 <Input

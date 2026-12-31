@@ -9,10 +9,10 @@
  * fields and surfaces user-facing error messages via Sonner toasts.
  *
  * Depends on: @/api/authentication, next/navigation (AppRouterInstance), sonner
- * Used by: sign-up, sign-in, and password-reset form components
+ * Used by: sign-up and sign-in form components
  */
 
-import { resetPassword, signInViaEmail, signUpViaEmail } from "@/api/authentication";
+import { signInViaEmail, signUpViaEmail } from "@/api/authentication";
 import { AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { toast } from "sonner";
 
@@ -74,26 +74,5 @@ export const handleSignInViaEmail =  async (email: string, password: string, tur
     if (email !== "" && password !== "" && turnstileToken !== "") {
         const status = await signInViaEmail(email, password, turnstileToken);
         return status;
-    }
-};
-
-
-/**
- * Sends a password-reset email after validating that required fields are present.
- *
- * @param email - The account email to send the reset link to
- * @param turnstileToken - Cloudflare Turnstile CAPTCHA token
- * @returns A status/data object from the API, an error object on failure,
- *          or `undefined` if fields are empty
- */
-export const handleResetPasswordRequest = async (email: string, turnstileToken: string) => {
-    if (email !== "" && turnstileToken !== "") {
-        const response = await resetPassword(email, turnstileToken);
-        if (!response) {
-            console.error("No response was received from resetPassword call");
-            return { status: "error", data: "Failed to send reset password email"};
-        } else {
-            return response;
-        }
     }
 };

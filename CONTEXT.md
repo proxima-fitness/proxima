@@ -1731,13 +1731,24 @@ _Avoid_: Sign-up (ambiguous with legal acceptance step), verified user, new user
 
 
 
+### Password reset
+
+
+The athlete sets a new account password. One flow, shown on **Settings** when they are signed in and on `/auth/forgot-password` when they are not. A signed-out completion signs them in and uses **Sign-in return**. Distinct from email-code sign-in.
+
+
+_Avoid_: Password change, update password, forgot password (as the product name), treating signed-in and signed-out as different operations
+
+
+
+
 ### Sign-in return
 
 
-Where the user lands after a successful sign-in (email/password or OAuth). Default is the page they left to sign in (path + query). From the program builder, return includes `resume=true` so **Builder draft** rehydrates. This is not New Chat and does not apply **Empty program template**, even if `empty` is still in the URL; **Sign-in migration** still runs. No current product CTA overrides to a different destination than that page. When no return is known (direct `/auth/login`, missing param), or the candidate is not a safe in-app page path (external URL, protocol-relative, or an auth route), fall back to `/`. Logout should carry the page the user left so re-sign-in can return there. Sign-up ↔ login links preserve an existing return. Applies to sign-in only, not email sign-up success or confirmation. Distinct from **Sign-in migration**.
+Where the user lands after a successful sign-in (email/password or OAuth) or after a signed-out **Password reset** that signs them in. Default is the page they left to sign in (path + query). From the program builder, return includes `resume=true` so **Builder draft** rehydrates. This is not New Chat and does not apply **Empty program template**, even if `empty` is still in the URL; **Sign-in migration** still runs. No current product CTA overrides to a different destination than that page. When no return is known (direct `/auth/login`, missing param), or the candidate is not a safe in-app page path (external URL, protocol-relative, or an auth route), fall back to `/`. Logout should carry the page the user left so re-sign-in can return there. Sign-up ↔ login links preserve an existing return. Login’s **Password reset** entry preserves an existing return. Applies to sign-in and signed-out **Password reset**, not email sign-up success or confirmation. Distinct from **Sign-in migration**.
 
 
-_Avoid_: next param (implementation), redirect URL, post-auth destination (too broad, includes sign-up), bare `/build-program?resume=true` as the only builder return (drops chat/search context), treating `/` as the default when a previous page exists, using the browser referrer as the return source, applying **Empty program template** on a builder return
+_Avoid_: next param (implementation), redirect URL, post-auth destination (too broad, includes sign-up), bare `/build-program?resume=true` as the only builder return (drops chat/search context), treating `/` as the default when a previous page exists, using the browser referrer as the return source, applying **Empty program template** on a builder return, sending a finished signed-out **Password reset** to `/` when a return page is known
 
 
 
@@ -1819,6 +1830,17 @@ _Avoid_: Browsewrap banner, dismissible update toast
 
 
 
+### Weak password dialog
+
+
+Unclosable modal shown after email-and-password sign-in when the current password fails the project password rules. The gate stays until **Password reset** saves a password that meets the rules, including across refresh. No skip, backdrop click, or Escape. Primary action opens **Settings** for **Password reset**. Hidden on **Settings** until the new password is saved. Footer actions Log out and Delete account. Shown only after **Legal acceptance** is current. Google and Apple sign-in skip it. Distinct from the **Legal acceptance dialog**.
+
+
+_Avoid_: Dismissible banner, skip for now, blocking **Settings**, treating Google or Apple sign-in as a weak-password login, dropping the gate on refresh
+
+
+
+
 ### Marketing consent
 
 
@@ -1855,7 +1877,7 @@ _Avoid_: Constraint profile peek (old name, too narrow), Context hover (token us
 ### Settings
 
 
-Dedicated account page reachable from the sidebar account menu. Hosts **Proxima API key** management plus revocable **Platform improvement consent** and **Marketing consent** toggles. Distinct from **Edit profile** and from the **Legal acceptance dialog** (required policy gate).
+Dedicated account page reachable from the sidebar account menu. Hosts **Proxima API key** management, **Password reset**, and revocable **Platform improvement consent** and **Marketing consent** toggles. Distinct from **Edit profile** and from the **Legal acceptance dialog** (required policy gate).
 
 
 _Avoid_: Privacy settings (old name, too narrow), Profile preferences card

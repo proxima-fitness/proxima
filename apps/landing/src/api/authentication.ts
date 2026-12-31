@@ -4,11 +4,11 @@
  * @module api/authentication
  *
  * Provides all Supabase-backed authentication operations for the Proxima app:
- * email/password sign-up, sign-in, sign-out, and password reset/update flows.
+ * email/password sign-up, sign-in, sign-out, and **Password reset** helpers.
  * Every auth call includes an hCaptcha token to prevent automated abuse.
  *
  * Depends on: ./index (supabase client)
- * Used by: sign-up/login pages, password-recovery flow, Navbar sign-out
+ * Used by: sign-up/login pages, signed-out **Password reset**, Navbar sign-out
  */
 import { supabase } from ".";
 
@@ -123,36 +123,67 @@ export const signUpViaEmail = async (email: string, password: string, captchaTok
 };
 
 /**
- * Sends a password-reset email to the given address.
+ * Emails a **Password reset** code. Unknown addresses succeed with no mail.
  *
- * @param email - The account email to send the reset link to
- * @param captchaToken - hCaptcha verification token
- * @returns A status object indicating success or containing the error
+ * @param email - The address to send the code to
+ * @param captchaToken - Turnstile verification token
+ * @returns The Auth error, or `null` on success
  */
 export const resetPassword = async (email: string, captchaToken: string) => {
-    try {
-        await supabase.auth.resetPasswordForEmail(email, { captchaToken, redirectTo: 'https://app.proximafitness.com/password-recovery' });
-        return { status: "success", data: "Reset password email sent successfully" };
-    } catch (error: unknown) {
-        console.error("Error resetting password:", error);
-        return { status: "success", data: error};
-    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { captchaToken });
+    return error;
 };
 
 /**
- * Updates the currently authenticated user's password.
+ * Verifies a signed-out **Password reset** code and signs the user in.
  *
- * Intended for use on the password-recovery page after the user follows the
- * reset link and has a valid session.
- *
- * @param new_password - The replacement password
+ * @param email - The address the code was sent to
+ * @param token - The 6-digit recovery code
+ * @returns The Auth error, or `null` on success
  */
-export const updatePassword = async (new_password: string) => {
-    try {
-        await supabase.auth.updateUser({ password: new_password });
-    } catch (error: unknown) {
-        console.error("Unable to update password",error);
-    }
+export const verifyRecoveryOtp = async (email: string, token: string) => {
+    const { error } = await supabase.auth.verifyOtp({
+        email,
+        token,
+        type: "recovery",
+    });
+    return error;
+};
+
+/**
+ * Saves a new password for the signed-in user.
+ *
+ * Pass `nonce` after `reauthenticateUser` when the session is older than 24 hours.
+ *
+ * @param password - The replacement password
+ * @param nonce - Emailed reauthentication code, when required
+ * @returns The Auth error, or `null` on success
+ */
+export const updateUserPassword = async (password: string, nonce?: string) => {
+    const { error } = await supabase.auth.updateUser(
+        nonce ? { password, nonce } : { password },
+    );
+    return error;
+};
+
+/**
+ * Emails a reauthentication code for **Password reset** on an older session.
+ *
+ * @returns The Auth error, or `null` on success
+ */
+export const reauthenticateUser = async () => {
+    const { error } = await supabase.auth.reauthenticate();
+    return error;
+};
+
+/**
+ * Signs out every session except the current one after a successful **Password reset**.
+ *
+ * @returns The Auth error, or `null` on success
+ */
+export const signOutOtherSessions = async () => {
+    const { error } = await supabase.auth.signOut({ scope: "others" });
+    return error;
 };
 
 /**
@@ -165,7 +196,7 @@ export const updatePassword = async (new_password: string) => {
  */
 export const signInViaEmail = async (email: string, password: string, captchaToken: string) => {
     try {
-        const { data: user, error: userError } = await supabase.auth.signInWithPassword({
+        const { data, error: userError } = await supabase.auth.signInWithPassword({
             email: email,
             password: password,
             options: {
@@ -177,7 +208,7 @@ export const signInViaEmail = async (email: string, password: string, captchaTok
             console.error("Error signing in via email:", userError);
             return userError;
         }
-        return user;
+        return data;
     } catch (error: unknown) {
         console.error("Error signing in via email:", error);
     }

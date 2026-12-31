@@ -44,7 +44,7 @@ export function SignUpForm({ className, redirectPath = '/', ...props }: TSignUpF
             .email("Invalid email address")
             .required("Email is required"),
         password: Yup.string()
-            .min(6, "Password must be at least 6 characters")
+            .min(8, "Password must be at least 8 characters")
             .matches(/[0-9]/, "Password must contain at least one numeric character e.g. 123")
             .matches(/[a-z]/, "Password must contain at least one lowercase character")
             .matches(/[A-Z]/, "Password must contain at least one uppercase character")
@@ -52,7 +52,7 @@ export function SignUpForm({ className, redirectPath = '/', ...props }: TSignUpF
             .required("Password is required"),
         confirmPassword: Yup.string()
             .oneOf([Yup.ref('password'), ""], "password and confirm password must match")
-            .min(6, "Password must be at least 6 characters")
+            .min(8, "Password must be at least 8 characters")
             .matches(/[0-9]/, "Password must contain at least one numeric character e.g. 123")
             .matches(/[a-z]/, "Password must contain at least one lowercase character")
             .matches(/[A-Z]/, "Password must contain at least one uppercase character")
@@ -140,6 +140,9 @@ export function SignUpForm({ className, redirectPath = '/', ...props }: TSignUpF
                 <div className="flex items-center">
                   <Label htmlFor="password">{(formState?.errors?.password?.message && formState?.errors?.password?.message.length > 0)  ? formState.errors.password.message : "Password"}</Label>
                 </div>
+                <p className="text-sm text-muted-foreground">
+                  At least 8 characters, with upper case, lower case, and a digit.
+                </p>
                 <Input
                   id="password"
                   type="password"

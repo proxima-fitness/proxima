@@ -704,6 +704,26 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"weak_password_gates": {
+                  Row: {
+                    "created_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "weak_password_gates_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"workout_exercises": {
                   Row: {
                     "canonical_exercise_id": string,"created_at": string,"id": string,"notes": string | null,"sort_order": number,"source_exercise_id": string | null,"superset_id": number | null,"workout_id": string
@@ -778,6 +798,9 @@ isOneToOne: false
           Functions: {
             "append_raw_statement":
 { Args: { "p_statement": string,"p_user_id": string }; Returns: undefined
+                           },
+"clear_weak_password_gate":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "delete_secret":
 { Args: { "secret_name": string }; Returns: string

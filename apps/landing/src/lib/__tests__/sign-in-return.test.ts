@@ -2,9 +2,11 @@
 
 import { describe, expect, it } from "vitest";
 import {
+    AUTH_FORGOT_PASSWORD_PATH,
     AUTH_LOGIN_PATH,
     AUTH_SIGN_UP_PATH,
     DEFAULT_SIGN_IN_RETURN,
+    buildAuthForgotPasswordHrefFromNext,
     buildAuthLoginHref,
     buildAuthLoginHrefFromNext,
     buildAuthSignUpHrefFromNext,
@@ -99,6 +101,15 @@ describe("preserve next across auth forms", () => {
     it("buildAuthSignUpHrefFromNext sanitizes then encodes", () => {
         expect(buildAuthSignUpHrefFromNext("/vault")).toBe(
             `${AUTH_SIGN_UP_PATH}?next=${encodeURIComponent("/vault")}`,
+        );
+    });
+
+    it("buildAuthForgotPasswordHrefFromNext sanitizes then encodes", () => {
+        expect(buildAuthForgotPasswordHrefFromNext("/pricing")).toBe(
+            `${AUTH_FORGOT_PASSWORD_PATH}?next=${encodeURIComponent("/pricing")}`,
+        );
+        expect(buildAuthForgotPasswordHrefFromNext("https://evil.com")).toBe(
+            `${AUTH_FORGOT_PASSWORD_PATH}?next=${encodeURIComponent("/")}`,
         );
     });
 });

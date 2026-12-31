@@ -5,11 +5,12 @@
 /**
  * @module account/PrivacySettingsContent
  *
- * Client body for /account/privacy: optional platform improvement and marketing
- * consent toggles, policy links, and data-deletion guidance.
+ * Client body for /account/privacy: **Password reset**, optional platform
+ * improvement and marketing consent toggles, policy links, and data-deletion
+ * guidance.
  *
  * Depends on: UserContext, UserConsentsContext, api/user-consents,
- *   ProximaApiKeySection, UI card/label.
+ *   ProximaApiKeySection, PasswordResetForm, UI card/label.
  * Used by: (app)/account/privacy/page.tsx.
  */
 
@@ -26,6 +27,7 @@ import {
 import { useUserContext } from "@/contexts/UserContext";
 import { useUserConsentsContext } from "@/contexts/UserConsentsContext";
 import { ProximaApiKeySection } from "@/components/account/ProximaApiKeySection";
+import { PasswordResetForm } from "@/components/auth/password-reset-form";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConsentSwitch } from "@/components/legal/ConsentSwitch";
 import { Label } from "@/components/ui/label";
@@ -146,11 +148,25 @@ export function PrivacySettingsContent() {
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Settings</h1>
                     <p className="mt-2 text-muted-foreground">
-                        Manage your Proxima API key and optional consent preferences.
+                        Manage your Proxima API key, password, and optional consent preferences.
                     </p>
                 </div>
 
                 <ProximaApiKeySection />
+
+                { user.email ? (
+                    <Card>
+                        <CardHeader>
+                            <CardTitle>Password reset</CardTitle>
+                            <CardDescription>
+                                Set a new password for this account.
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <PasswordResetForm />
+                        </CardContent>
+                    </Card>
+                ) : null }
 
                 <Card>
                     <CardHeader>
